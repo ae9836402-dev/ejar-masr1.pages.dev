@@ -189,8 +189,10 @@ export default function UnitDetail() {
             )}
             {reveal && <p className="text-sm text-danger" role="alert">{reveal}</p>}
             {unit.status === 'active' && !isOwner && (user ? (
-              <button type="button" className="btn-primary w-full" disabled={banned || !profile || !paySettings.paymentsEnabled} onClick={() => setRenting(true)}>{rt.request}</button>
-              {!paySettings.paymentsEnabled && <p className="mt-1 text-sm text-mute" role="status">الإيجار والدفع الإلكتروني متوقف مؤقتًا. تقدر تتواصل مع المالك مباشرة.</p>}
+              <>
+                <button type="button" className="btn-primary w-full" disabled={banned || !profile || !paySettings.paymentsEnabled} onClick={() => setRenting(true)}>{rt.request}</button>
+                {!paySettings.paymentsEnabled && <p className="mt-1 text-sm text-mute" role="status">الإيجار والدفع الإلكتروني متوقف مؤقتًا. تقدر تتواصل مع المالك مباشرة.</p>}
+              </>
             ) : (
               <Link className="btn-primary w-full" to="/login" state={{ from: `/unit/${unit.id}` }}>{rt.loginFirst}</Link>
             ))}

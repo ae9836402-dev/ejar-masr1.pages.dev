@@ -4,6 +4,8 @@ import { HttpError } from './http'
 import { BANNED_PHRASES } from './articleQuality'
 import type { Snapshot } from './listings'
 import { GOVS } from './seo'
+import type { Facts } from './factsType'
+export type { Facts } from './factsType'
 
 export type Provider = 'anthropic' | 'gemini'
 export interface ProviderInfo { provider: Provider; model: string; key: string }
@@ -162,7 +164,6 @@ export async function fetchSuggestions(seed: string): Promise<string[]> {
 }
 
 // ---------- facts from the site's own data ----------
-export interface Facts { total: number; inScope: number; monthly: { min: number; median: number; max: number } | null; byType: { id: string; count: number }[]; areas: { name: string; count: number }[]; govName?: string }
 export function snapshotFacts(snap: Snapshot, govId?: string, typeId?: string): Facts {
   const scope = snap.units.filter((u) => (!govId || u.data.governorateId === govId) && (!typeId || u.data.typeId === typeId))
   const prices = scope.filter((u) => u.data.rentType === 'monthly').map((u) => Number(u.data.price)).filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b)

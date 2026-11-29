@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_EDITOR, editorBlock, insertBeforeFirstSection, knownText, normalizeEditor, sourcesBlock, statsBlock } from './articleEditor'
 import { analyzeArticle } from './articleQuality'
-import type { Facts } from './articleAI'
+import type { Facts } from './factsType'
 
 const facts: Facts = { total: 120, inScope: 14, monthly: { min: 1500, median: 3200, max: 9000 }, byType: [{ id: 'شقة', count: 9 }], areas: [{ name: 'مدينة نصر', count: 5 }], govName: 'القاهرة' }
 

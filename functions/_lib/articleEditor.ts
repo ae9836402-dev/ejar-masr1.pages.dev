@@ -6,7 +6,7 @@
  *  - research: optionally ask Google Search (through Gemini) for sourced facts and print the sources at the end of the article.
  * Pure helpers (no network) so they are easy to test.
  */
-import type { Facts } from './articleAI'
+import type { Facts } from './factsType'
 
 export interface Feature { name: string; text: string }
 export interface EditorSettings { instructions: string; features: Feature[]; facts: string[]; research: boolean }
