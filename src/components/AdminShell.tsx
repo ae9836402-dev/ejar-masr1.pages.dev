@@ -5,7 +5,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 const GROUPS: { title: string; items: { to: string; label: string; end?: boolean }[] }[] = [
   { title: '', items: [{ to: '/admin', label: 'الرئيسية', end: true }] },
   { title: 'المحتوى', items: [{ to: '/admin/manage?tab=units', label: 'الإعلانات' }, { to: '/admin/manage?tab=reports', label: 'البلاغات' }, { to: '/admin/articles', label: 'المقالات والسيو' }, { to: '/admin/manage?tab=locations', label: 'المواقع' }] },
-  { title: 'الأعضاء والثقة', items: [{ to: '/admin/manage?tab=users', label: 'المستخدمين' }, { to: '/admin/ids', label: 'توثيق الهويات' }] },
+  { title: 'الأعضاء والثقة', items: [{ to: '/admin/manage?tab=users', label: 'المستخدمين' }, { to: '/admin/ids', label: 'توثيق الهويات' }, { to: '/admin/referrals', label: 'الدعوات' }] },
   { title: 'الفلوس', items: [{ to: '/admin/payments', label: 'مدفوعات الإيجار' }, { to: '/admin/promo', label: 'الترويج والباقات' }] },
   { title: 'الموقع', items: [{ to: '/admin/manage?tab=design', label: 'المظهر' }, { to: '/admin/manage?tab=settings', label: 'الإعدادات العامة' }, { to: '/admin/system', label: 'الذكاء الاصطناعي والفهرسة' }, { to: '/admin/manage?tab=stats', label: 'الإحصائيات' }, { to: '/admin/manage?tab=audit', label: 'سجل العمليات' }] },
 ]

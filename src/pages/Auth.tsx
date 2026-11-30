@@ -7,6 +7,7 @@ import { firebaseConfigured } from '../lib/firebase'
 import { usePageMeta } from '../lib/seo'
 import type { AccountType } from '../lib/types'
 import { Field } from '../components/ui'
+import { storedRef } from '../lib/refStore'
 
 function authMessage(e: unknown): string {
   const c = errCode(e)
@@ -42,6 +43,7 @@ export default function Auth() {
   return (
     <div className="mx-auto max-w-md px-4 py-12">
       <h1 className="font-display text-3xl">{mode === 'login' ? ar.auth.loginTitle : ar.auth.signupTitle}</h1>
+      {mode === 'signup' && storedRef() && <p className="panel mt-4 p-3 text-sm text-nile" role="status">جاي من دعوة صاحبك 👋 سجّل حسابك، وانشر أول إعلان، وفعّل بريدك، وهتاخد هديتك.</p>}
       {!firebaseConfigured && <p className="mt-3 text-sm text-danger" role="alert">{ar.auth.errConfig}</p>}
       <form className="panel mt-6 space-y-4 p-5" onSubmit={(e) => { e.preventDefault(); void run(() => (mode === 'login' ? signInEmail(email, password) : signUpEmail(email, password, name.trim(), type))) }}>
         {mode === 'signup' && (

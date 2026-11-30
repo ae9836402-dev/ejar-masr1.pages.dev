@@ -28,7 +28,18 @@ export function isExpiredDate(d: unknown, now: Date = new Date()): boolean {
   return d instanceof Date && d.getTime() <= now.getTime()
 }
 
+/**
+ * An image id is "cloudName:publicId" as written by our own uploader. Listings are written straight to the database by their owners, so the stored
+ * ids are NOT trusted: only this exact shape is turned into a URL (no `..` segments, no `?`/`#`, no other characters), so a crafted id can never
+ * point somewhere other than an ordinary image path on Cloudinary.
+ */
+const IMAGE_ID = /^[A-Za-z0-9_-]{2,60}:[A-Za-z0-9_\-./:]{1,200}$/
+export const isValidImageId = (id: unknown): id is string => typeof id === 'string' && IMAGE_ID.test(id) && !id.slice(id.indexOf(':') + 1).split('/').some((seg) => seg === '..' || seg === '.')
+/** What a malformed id turns into: an address that is always a 404 on Cloudinary (a broken-image icon, never someone else's picture). */
+export const NO_IMAGE_URL = 'https://res.cloudinary.com/invalid/image/upload/missing'
+
 export function cloudinaryUrl(id: string, w = 1200, h = 630): string {
+  if (!isValidImageId(id)) return NO_IMAGE_URL
   const [cloud, ...rest] = id.split(':')
   return `https://res.cloudinary.com/${cloud}/image/upload/f_auto,q_auto,w_${w},h_${h},c_fill/${rest.join(':')}`
 }

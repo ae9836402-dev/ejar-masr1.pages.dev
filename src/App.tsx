@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { RequireAuth } from './components/RequireAuth'
 import { BackgroundChecks } from './components/BackgroundChecks'
+import { ReferralClaimer } from './components/ReferralClaimer'
 import { useSettings } from './contexts/SettingsContext'
 import { QuotaNotice, Spinner } from './components/ui'
 import Home from './pages/Home'
@@ -24,6 +25,8 @@ const AdminPayments = lazy(() => import('./pages/AdminPayments'))
 const Promote = lazy(() => import('./pages/Promote'))
 const Features = lazy(() => import('./pages/Features'))
 const AdminPromo = lazy(() => import('./pages/AdminPromo'))
+const AdminReferrals = lazy(() => import('./pages/AdminReferrals'))
+const Invite = lazy(() => import('./pages/Invite'))
 const AdminIds = lazy(() => import('./pages/AdminIds'))
 const AdminShell = lazy(() => import('./components/AdminShell'))
 const AdminHome = lazy(() => import('./pages/AdminHome'))
@@ -36,6 +39,7 @@ export default function App() {
   return (
     <>
       <BackgroundChecks />
+      <ReferralClaimer />
       <Suspense fallback={<Spinner />}>
         <Routes>
           <Route element={<Layout />}>
@@ -54,6 +58,7 @@ export default function App() {
             <Route path="rentals" element={<RequireAuth><Rentals /></RequireAuth>} />
             <Route path="pay/result" element={<RequireAuth><PayResult /></RequireAuth>} />
             <Route path="plans" element={<Promote />} />
+            <Route path="invite" element={<RequireAuth><Invite /></RequireAuth>} />
             <Route path="features" element={<Features />} />
             <Route path="admin" element={<RequireAuth admin><AdminShell /></RequireAuth>}>
               <Route index element={<AdminHome />} />
@@ -61,6 +66,7 @@ export default function App() {
               <Route path="articles" element={<AdminArticles />} />
               <Route path="ids" element={<AdminIds />} />
               <Route path="promo" element={<AdminPromo />} />
+              <Route path="referrals" element={<AdminReferrals />} />
               <Route path="payments" element={<AdminPayments />} />
               <Route path="system" element={<AdminSystem />} />
             </Route>

@@ -1,9 +1,13 @@
 import type { Env } from '../_lib/env'
 import { accessToken } from '../_lib/google'
-import { commit, runQuery } from '../_lib/firestore'
+import { commit, getDocument, listIds, runQuery, type Write } from '../_lib/firestore'
 import { HttpError, errorResponse, json, readJson, requireUser } from '../_lib/http'
 
-/** POST /api/admin-delete-user { uid } - admin only. Deletes the Auth account, profile and up to 200 of the user's ads. */
+/**
+ * POST /api/admin-delete-user { uid } - admin only. Deletes the Auth account, profile and up to 200 of the user's ads, and everything personal that hangs off them:
+ * ID photos and the verification record, invitation data, bank/wallet details, favourites, saved searches and notifications.
+ * (Payments, leases and promotion requests stay: they are the platform's books and the other party's records.)
+ */
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   try {
     const admin = await requireUser(request, env, { admin: true })
@@ -26,6 +30,19 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     })
     // USER_NOT_FOUND is fine (account already gone); anything else should surface.
     if (!res.ok && !(await res.text()).includes('USER_NOT_FOUND')) throw new HttpError(502, 'auth-delete', 'فشل حذف حساب الدخول')
+    // Personal data must not outlive the account (ID photos above all). Each list is capped at 200 per run: run it again if an account had more.
+    const [stats, asInvitee] = await Promise.all([getDocument(env, `referralStats/${uid}`), getDocument(env, `referrals/${uid}`)])
+    const subs = await Promise.all(['favorites', 'savedSearches', 'notifications'].map(async (c) => (await listIds(env, `users/${uid}/${c}`, 200)).map((id): Write => ({ kind: 'delete', path: `users/${uid}/${c}/${id}` }))))
+    const cleanup: Write[] = [
+      { kind: 'delete', path: `idImages/${uid}` }, { kind: 'delete', path: `idVerifications/${uid}` },
+      { kind: 'delete', path: `referralStats/${uid}` }, { kind: 'delete', path: `referrals/${uid}` },
+      ...(typeof stats?.data.code === 'string' ? [{ kind: 'delete' as const, path: `referralCodes/${stats.data.code}` }] : []),
+      // An invitation that was still waiting no longer counts against the inviter's limit.
+      ...(asInvitee && ['pending', 'qualified'].includes(String(asInvitee.data.status)) && typeof asInvitee.data.referrerUid === 'string'
+        ? [{ kind: 'upsert' as const, path: `referralStats/${asInvitee.data.referrerUid}`, data: { updatedAt: new Date() }, increments: { pendingCount: -1 } }] : []),
+      ...subs.flat(),
+    ]
+    for (let i = 0; i < cleanup.length; i += 200) await commit(env, cleanup.slice(i, i + 200))
     await commit(env, [
       { kind: 'delete', path: `users/${uid}/payout/main` }, // bank / wallet details must not outlive the account
       { kind: 'delete', path: `users/${uid}` },

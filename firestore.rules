@@ -169,6 +169,11 @@ service cloud.firestore {
     }
     match /idImages/{uid} { allow read, write: if false; }
 
+    // ---------- invitations: written only by /api/referral (service account). Nobody reads or writes them from a browser, not even admins: the API shapes what each person may see. ----------
+    match /referralCodes/{code} { allow read, write: if false; }
+    match /referralStats/{uid} { allow read, write: if false; }
+    match /referrals/{id} { allow read, write: if false; }
+
     // ---------- reports ----------
     match /reports/{id} {
       allow create: if isActiveUser()

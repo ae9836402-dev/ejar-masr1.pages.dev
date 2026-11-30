@@ -42,6 +42,15 @@ export async function getDocument(env: Env, path: string): Promise<Doc | null> {
   return { id: d.name.split('/').pop() ?? '', data: decodeFields(d.fields ?? {}), updateTime: d.updateTime }
 }
 
+/** Ids of the documents directly under a collection path such as `users/UID/favorites` (at most `limit`). For cleaning up a deleted account's sub-collections. */
+export async function listIds(env: Env, collectionPath: string, limit = 200): Promise<string[]> {
+  const res = await fetch(`${base(env)}/${collectionPath}?pageSize=${limit}`, { headers: await hdr(env) })
+  if (res.status === 404) return []
+  if (!res.ok) throw new Error(`firestore list ${res.status}`)
+  const d = (await res.json()) as { documents?: { name: string }[] }
+  return (d.documents ?? []).map((x) => x.name.split('/').pop() ?? '').filter(Boolean)
+}
+
 export interface QueryOpts {
   collection: string
   where?: { field: string; op: 'EQUAL'; value: unknown }[]

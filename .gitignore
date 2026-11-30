@@ -1,0 +1,28 @@
+# dependencies and build output
+node_modules/
+dist/
+coverage/
+.wrangler/
+.vite/
+
+# SECRETS: never commit these. Server secrets live in Cloudflare Pages > Settings > Variables and secrets (see README), not in the repo.
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.p12
+*-firebase-adminsdk-*.json
+serviceAccount*.json
+service-account*.json
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# test and tool output
+playwright-report/
+test-results/
+*.log
+.DS_Store
+Thumbs.db

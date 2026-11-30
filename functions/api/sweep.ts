@@ -5,6 +5,7 @@ import { commit, getDocument, runQuery, type Doc, type Write } from '../_lib/fir
 import { errorResponse, json, requireUser } from '../_lib/http'
 import { closeLeaseWrites } from '../_lib/leasing'
 import { purgeExpiredIdImages } from '../_lib/idretention'
+import { processOpenReferrals } from '../_lib/referral'
 import { cairoDayKey } from '../_lib/logic'
 import { daysBetween } from '../_lib/rent'
 import { notifyWrite, paySettings } from '../_lib/rentdb'
@@ -94,8 +95,14 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     // The query windows are capped (500). If one is full, some leases may never be seen: say so loudly instead of silently ignoring them.
     const truncated = active.length >= 500
     if (truncated) console.error('sweep: 500 active leases returned, some may be skipped. Time to move to a paid plan or page this query.')
+    // Invitations (docs/REFERRAL.md): rewards that are due are granted even if nobody opens the page. A few per run, inside the same budget.
+    let referrals = 0
+    if (!more) {
+      const room = BUDGET - used - 6 // keep room for the ID-photo step below
+      if (room >= 9) { const r = await processOpenReferrals(env, Math.min(3, Math.floor((room - 2) / 7)), new Date()); used += r.cost; referrals = r.done }
+    }
     // Optional retention for ID photos (only when the admin set a number of months); a few per run, within the subrequest budget.
     const idPurged = await purgeExpiredIdImages(env, new Date(), Math.min(10, Math.floor((BUDGET - used - 3) / 1)))
-    return json({ ok: true, today, more, truncated, used, idPurged, ...stats })
+    return json({ ok: true, today, more, truncated, used, idPurged, referrals, ...stats })
   } catch (e) { return errorResponse(e) }
 }

@@ -47,6 +47,7 @@ export function Layout() {
                 <NavLink to="/dashboard" className={linkCls}>{ar.nav.dashboard}</NavLink>
                 {isAdmin && <NavLink to="/admin" className={linkCls}>{ar.nav.admin}</NavLink>}
                 <NavLink to="/plans" className={linkCls}>الباقات</NavLink>
+                <NavLink to="/invite" className={linkCls}>ادعو صحابك</NavLink>
                 <button type="button" className="btn-ghost" onClick={() => void signOut()}>{ar.nav.logout}</button>
               </div>
             ) : (
@@ -68,6 +69,7 @@ export function Layout() {
                 <NavLink to="/dashboard" className={linkCls} onClick={close}>{ar.nav.dashboard}</NavLink>
                 {isAdmin && <NavLink to="/admin" className={linkCls} onClick={close}>{ar.nav.admin}</NavLink>}
                 <NavLink to="/plans" className={linkCls} onClick={close}>الباقات</NavLink>
+                <NavLink to="/invite" className={linkCls} onClick={close}>ادعو صحابك</NavLink>
                 <button type="button" className="rounded-field px-3 py-2 text-start hover:bg-line/60" onClick={() => { close(); void signOut() }}>{ar.nav.logout}</button>
               </>
             ) : (

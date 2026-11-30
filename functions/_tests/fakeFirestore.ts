@@ -58,7 +58,12 @@ export class FakeFirestore {
     const j = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'Content-Type': 'application/json' } })
     if (method === 'GET') {
       this.counters.reads++
-      const path = decodeURIComponent(rest.replace(/^\//, ''))
+      const raw = decodeURIComponent(rest.replace(/^\//, ''))
+      const path = raw.split('?')[0]
+      if (path.split('/').length % 2 === 1) { // an odd number of segments is a collection: list its direct children (what Firestore's "list documents" does)
+        const kids = [...this.docs.entries()].filter(([p]) => p.startsWith(`${path}/`) && !p.slice(path.length + 1).includes('/'))
+        return j(kids.length ? { documents: kids.map(([p, fl]) => ({ name: `projects/p/databases/(default)/documents/${p}`, fields: fl, updateTime: this.times.get(p) })) } : {})
+      }
       const f = this.docs.get(path)
       return f ? j({ name: `projects/p/databases/(default)/documents/${path}`, fields: f, updateTime: this.times.get(path) }) : j({ error: { code: 404 } }, 404)
     }

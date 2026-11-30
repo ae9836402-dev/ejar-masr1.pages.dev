@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   GoogleAuthProvider, createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail,
-  signInWithEmailAndPassword, signInWithPopup, signOut as fbSignOut, updateProfile, type User,
+  sendEmailVerification, signInWithEmailAndPassword, signInWithPopup, signOut as fbSignOut, updateProfile, type User,
 } from 'firebase/auth'
 import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc } from 'firebase/firestore'
 import { auth, db, googleProvider } from '../lib/firebase'
@@ -106,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       pending = { name, accountType }
       const cred = await createUserWithEmailAndPassword(auth, e, p)
       await updateProfile(cred.user, { displayName: name })
+      void sendEmailVerification(cred.user).catch(() => undefined) // proves the address is really theirs (invitation rewards need it); best-effort, never blocks sign-up
     },
     signInGoogle: async () => { await signInWithPopup(auth, googleProvider) },
     resetPassword: (e) => sendPasswordResetEmail(auth, e),

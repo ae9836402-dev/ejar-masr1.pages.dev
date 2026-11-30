@@ -1,15 +1,29 @@
 name: daily-sweep
+# Once a day: move-in reminders, ending expired leases, payment reminders, due invitation rewards (see functions/api/sweep.ts).
+# The job FAILS (GitHub emails the repo owner) when the site answers anything but 200, so a wrong CRON_SECRET or a broken deploy is noticed
+# the same day instead of the sweep silently never running.
 on:
   schedule: [{ cron: '0 5 * * *' }]
   workflow_dispatch: {}
+permissions: {}
 jobs:
   sweep:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Call /api/sweep until nothing is left
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
+          # Secrets arrive as environment variables (never pasted into the script text), so their content can never be run as shell code.
+          url="$SITE_URL"
+          case "$url" in http*) ;; *) url="https://$url" ;; esac
+          url="${url%/}"
           for i in $(seq 1 30); do
-            out=$(curl -sS -X POST -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.SITE_URL }}/api/sweep")
-            echo "$out"
-            echo "$out" | grep -q '"more":true' || exit 0
+            code=$(curl -sS -m 60 -o out.json -w '%{http_code}' -X POST -H "Authorization: Bearer $CRON_SECRET" "$url/api/sweep" || echo 000)
+            cat out.json 2>/dev/null; echo
+            if [ "$code" != "200" ]; then echo "sweep answered HTTP $code"; exit 1; fi
+            grep -q '"more":true' out.json || exit 0
           done
+          echo "sweep still reports more work after 30 rounds"; exit 1

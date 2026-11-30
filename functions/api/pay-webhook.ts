@@ -1,5 +1,5 @@
 import type { Env } from '../_lib/env'
-import { commit, getDocument, runQuery, type Write } from '../_lib/firestore'
+import { commit, commitGuarded, getDocument, runQuery, type Write } from '../_lib/firestore'
 import { json } from '../_lib/http'
 import { verifyCallbackHmac } from '../_lib/paymob'
 import { notifyWrite } from '../_lib/rentdb'
@@ -93,8 +93,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       const leaseData: Record<string, unknown> = {}
       if (lease && !lease.data.firstPaidAt) leaseData.firstPaidAt = now
       if (lease && Number(P.depositCents) > 0) leaseData.depositStatus = 'held'
+      // The lease is ALWAYS written (and guarded) so this commit and the tenant's "I received the unit" are serialized on the lease document:
+      // if the tenant confirms while this callback is being processed, one of the two commits fails whole and is retried (Paymob retries on a non-2xx),
+      // so a payment can never be marked "held" after the move-in release has already run, which would leave the money stuck.
+      if (lease) leaseData.lastPaymentAt = now
       if (Object.keys(leaseData).length) writes.push({ kind: 'upsert', path: `leases/${String(P.leaseId)}`, data: leaseData })
-      await commit(env, writes)
+      await commitGuarded(env, writes, { [`leases/${String(P.leaseId)}`]: lease?.updateTime })
       return json({ ok: true })
     }
     if (obj.pending === false && obj.success === false && P.status !== 'paid') {

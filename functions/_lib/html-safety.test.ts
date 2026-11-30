@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { HttpError, errorResponse, json } from './http'
-import { cloudinaryUrl, escapeHtml, isExpiredDate, isValidDocId, safeJsonLd, sha1Hex } from './logic'
+import { NO_IMAGE_URL, cloudinaryUrl, escapeHtml, isExpiredDate, isValidDocId, isValidImageId, safeJsonLd, sha1Hex } from './logic'
 import { bodyHtml, faqJsonLd } from './seoBody'
 import { decodeFields, decodeValue, encodeValue } from './firestore'
 
@@ -95,5 +95,23 @@ describe('wire format (edge-cached documents)', () => {
   it('a real document that merely has a field called __ts with other keys is not treated as a date', async () => {
     const { fromWire } = await import('./wire')
     expect(fromWire({ __ts: 5, other: 1 })).toEqual({ __ts: 5, other: 1 })
+  })
+})
+
+describe('image ids written by owners are never trusted', () => {
+  it('accepts exactly the ids our uploader produces', () => {
+    for (const id of ['demo:units/u1/abc', 'democloud:units/Uid_123/a-b_c', 'demo:a:b']) expect(isValidImageId(id)).toBe(true)
+  })
+  it.each([
+    'demo:../../other/x', 'demo:units/../../x', 'demo:./x', 'demo?x=1:abc', 'demo#x:abc', 'de mo:abc', 'demo:a b', 'demo:a?b=c', 'demo:a#b', 'demo:%2e%2e/x',
+    'x:abc', ':abc', 'demo:', 'demo', 'evil.com/x:y', '@evil.com:y', 'demo:<script>', 'demo:a"onerror=alert(1)', `demo:${'a'.repeat(201)}`, '',
+  ])('turns %j into a harmless 404 address instead of a crafted URL', (id) => {
+    expect(isValidImageId(id)).toBe(false)
+    expect(cloudinaryUrl(id)).toBe(NO_IMAGE_URL)
+    expect(new URL(cloudinaryUrl(id)).hostname).toBe('res.cloudinary.com')
+  })
+  it('anything that is not a string is refused too', () => {
+    for (const v of [null, undefined, 5, {}, ['demo:a']]) expect(isValidImageId(v)).toBe(false)
+    expect(cloudinaryUrl(String(['demo:a']))).toBe('https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_1200,h_630,c_fill/a')
   })
 })

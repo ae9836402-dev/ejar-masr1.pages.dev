@@ -206,3 +206,26 @@ describe('POST /api/pay-webhook: failures and refunds', () => {
     expect((await send(paymobCallback(PAY0))).status).toBe(500)
   })
 })
+
+describe('POST /api/pay-webhook: racing the tenant\'s move-in confirmation', () => {
+  it('never marks a payment "held" after the move-in release already happened: the callback is retried and then goes straight to payout', async () => {
+    world()
+    const cb = paymobCallback(PAY0)
+    const real = globalThis.fetch
+    let confirmed = false
+    // The tenant confirms the move-in in the middle of the callback: right after the webhook has read the lease, before it writes.
+    vi.stubGlobal('fetch', async (url: string | URL | Request, init?: RequestInit) => {
+      const res = await real(url, init)
+      if (!confirmed && String(url).endsWith(`/documents/leases/${LEASE}`)) { confirmed = true; w.db.seed(`leases/${LEASE}`, { ...(w.db.get(`leases/${LEASE}`) as Record<string, unknown>), moveInConfirmedAt: new Date() }) }
+      return res
+    })
+    const first = await send(cb)
+    expect(first.status).toBe(500) // not 2xx: Paymob will deliver it again
+    expect(w.db.get(`payments/${PAY0}`)?.status).toBe('pending') // and nothing was half-written
+    vi.stubGlobal('fetch', real)
+    const retry = await send(cb)
+    expect(retry.status).toBe(200)
+    expect(w.db.get(`payments/${PAY0}`)).toMatchObject({ status: 'paid', payoutStatus: 'pending' })
+    expect(w.db.get(`payments/${PAY0}`)?.releasedAt).toBeInstanceOf(Date)
+  })
+})

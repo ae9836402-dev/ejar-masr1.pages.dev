@@ -91,6 +91,22 @@ describe('users', () => {
 })
 
 describe('server-only and admin-only collections', () => {
+  it('invitation data is server-only: nobody can read or write it from a browser, not even the owner of the counters or an admin', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'referralStats/alice'), { code: 'ABCD2345', credits: 1 })
+      await setDoc(doc(ctx.firestore(), 'referralCodes/ABCD2345'), { uid: 'alice' })
+      await setDoc(doc(ctx.firestore(), 'referrals/bob'), { referrerUid: 'alice', status: 'pending' })
+    })
+    for (const who of ['alice', 'bob', 'admin']) {
+      await assertFails(getDoc(doc(as(who), 'referralStats/alice')))
+      await assertFails(getDoc(doc(as(who), 'referralCodes/ABCD2345')))
+      await assertFails(getDoc(doc(as(who), 'referrals/bob')))
+      await assertFails(setDoc(doc(as(who), 'referralStats/alice'), { credits: 999 }))
+      await assertFails(setDoc(doc(as(who), 'referrals/bob'), { status: 'rewarded' }))
+      await assertFails(setDoc(doc(as(who), `referralCodes/${who.toUpperCase()}12345`), { uid: who }))
+    }
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'referralStats/alice')))
+  })
   it('clients cannot write reveal counters or stats', async () => {
     await assertFails(setDoc(doc(as('alice'), 'revealCounts/alice_2026-11-06'), { count: 0 }))
     await assertFails(setDoc(doc(as('alice'), 'unitStats/u1'), { views: 999, ownerId: 'alice' }))

@@ -23,6 +23,8 @@ export interface Env {
   /** Secret: 32 random bytes in base64 (`openssl rand -base64 32`). Encrypts ID photos at rest; without it new ID submissions are refused. */
   ID_ENC_KEY?: string
   CRON_SECRET?: string // protects POST /api/sweep (daily job)
+  /** Optional: extra secret text mixed into the one-way network fingerprints of the invitation system (falls back to FIREBASE_PROJECT_ID). Changing it only resets "same network" detection. */
+  REFERRAL_SALT?: string
   RESEND_API_KEY?: string // transactional email (resend.com free tier)
   EMAIL_FROM?: string // e.g. "إيجار مصر <noreply@your-domain.com>"
   ANTHROPIC_API_KEY?: string // article writer (Claude): best Arabic quality, pay per use

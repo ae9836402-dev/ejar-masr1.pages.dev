@@ -1,4 +1,5 @@
 import { apiPost } from './api'
+import { NO_IMAGE_URL, isValidImageId } from '../../functions/_lib/logic'
 
 /** Provider-agnostic image layer. Swap `cloudinaryProvider` for another implementation to change vendor. */
 export interface ImageProvider {
@@ -46,6 +47,7 @@ export const cloudinaryProvider: ImageProvider = {
     return `${sig.cloudName}:${data.public_id}`
   },
   url(id, opts) {
+    if (!isValidImageId(id)) return NO_IMAGE_URL // ids come from the database, where an owner can write anything: only our own shape becomes a URL
     const [cloud, ...rest] = id.split(':')
     const pid = rest.join(':')
     const t = ['f_auto', 'q_auto', opts?.w ? `w_${opts.w}` : '', opts?.h ? `h_${opts.h}` : '', opts?.w && opts?.h ? 'c_fill' : opts?.w ? 'c_limit' : '']
