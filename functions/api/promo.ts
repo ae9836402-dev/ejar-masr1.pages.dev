@@ -152,7 +152,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         result = { planUntil: until.toISOString(), adsUpdated: units.length }
       } else throw new HttpError(400, 'bad-kind', 'نوع الطلب غير معروف')
       writes.push(d.kind === 'featured'
-        ? notifyWrite(String(d.uid), `promo_${id}_ok`, 'إعلانك بقى مميز ✅', `تم تفعيل التمييز لإعلان \"${String(d.unitTitle ?? '').slice(0, 60)}\" لمدة ${days} أيام.`, String(d.unitId ?? '') || null)
+        ? notifyWrite(String(d.uid), `promo_${id}_ok`, 'إعلانك بقى مميز ✅', `تم تفعيل التمييز لإعلان "${String(d.unitTitle ?? '').slice(0, 60)}" لمدة ${days} أيام.`, String(d.unitId ?? '') || null)
         : notifyWrite(String(d.uid), `promo_${id}_ok`, 'تم تفعيل باقتك ✅', `باقة ${String(d.planName ?? '').slice(0, 40)} اشتغلت على حسابك لمدة ${days} يوم.`, null))
       await commitGuarded(env, writes, { [`promoRequests/${id}`]: req.updateTime })
       return json({ ok: true, status: 'approved', ...result })

@@ -29,7 +29,7 @@ describe('service worker: phone notifications', () => {
     await sw.push({ title: 'طلب إيجار جديد', body: 'منى طلبت شقتك', url: '/rentals', tag: 'lease_1_req' })
     expect(sw.shown).toEqual([{ title: 'طلب إيجار جديد', opts: { body: 'منى طلبت شقتك', icon: '/icon-192.png', badge: '/icon-192.png', dir: 'rtl', lang: 'ar', tag: 'lease_1_req', data: { url: '/rentals' } } }])
   })
-  it('never opens anything but a page of this site when tapped: other sites, //host, /\host (browsers read the backslash as a slash) and javascript: all become the notifications list', async () => {
+  it('never opens anything but a page of this site when tapped: other sites, //host, /\\host (browsers read the backslash as a slash) and javascript: all become the notifications list', async () => {
     for (const bad of ['https://evil.com/x', '//evil.com/x', 'javascript:alert(1)', 'data:text/html,x', '', null, 5, '/\\evil']) {
       const sw = load(); await sw.push({ title: 't', url: bad })
       expect((sw.shown[0].opts.data as { url: string }).url).toBe('/account?tab=notifications')
