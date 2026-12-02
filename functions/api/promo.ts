@@ -3,6 +3,7 @@ import { ConflictError, commit, commitGuarded, getDocument, runQuery, type Write
 import { HttpError, errorResponse, json, readJson, requireUser } from '../_lib/http'
 import { isExpiredDate } from '../_lib/logic'
 import { activePlan, extendUntil, loadPromo, parseRequest } from '../_lib/promo'
+import { notifyWrite } from '../_lib/rentdb'
 
 const MAX_PENDING = 5
 const iso = (v: unknown): string | null => (v instanceof Date ? v.toISOString() : null)
@@ -116,7 +117,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
       if (body.action === 'reject') {
         // The transfer reference is freed so the person can fix a typo and send it again.
-        const writes: Write[] = [mark]
+        const writes: Write[] = [mark, notifyWrite(String(d.uid), `promo_${id}_no`, 'تم رفض طلب الترويج', note ? `السبب: ${note}` : 'راجع بيانات التحويل وابعت الطلب تاني.', null)]
         if (typeof d.refKey === 'string' && d.refKey) writes.push({ kind: 'delete', path: `promoRefs/${d.refKey}` })
         await commitGuarded(env, writes, { [`promoRequests/${id}`]: req.updateTime })
         return json({ ok: true, status: 'rejected' })
@@ -150,6 +151,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         for (const u of units) writes.push({ kind: 'upsert', path: `units/${u.id}`, data: { ownerPlanUntil: until } })
         result = { planUntil: until.toISOString(), adsUpdated: units.length }
       } else throw new HttpError(400, 'bad-kind', 'نوع الطلب غير معروف')
+      writes.push(d.kind === 'featured'
+        ? notifyWrite(String(d.uid), `promo_${id}_ok`, 'إعلانك بقى مميز ✅', `تم تفعيل التمييز لإعلان \"${String(d.unitTitle ?? '').slice(0, 60)}\" لمدة ${days} أيام.`, String(d.unitId ?? '') || null)
+        : notifyWrite(String(d.uid), `promo_${id}_ok`, 'تم تفعيل باقتك ✅', `باقة ${String(d.planName ?? '').slice(0, 40)} اشتغلت على حسابك لمدة ${days} يوم.`, null))
       await commitGuarded(env, writes, { [`promoRequests/${id}`]: req.updateTime })
       return json({ ok: true, status: 'approved', ...result })
     }

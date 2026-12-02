@@ -153,3 +153,20 @@ describe('plan: included free featured periods (credits)', () => {
     expect((w.db.get(`users/${TENANT}`)?.plan as { creditsLeft: number }).creditsLeft).toBe(4)
   })
 })
+
+describe('POST /api/promo: the member is told about the decision', () => {
+  it('approving (featured ad or plan) and rejecting each leave an in-app notification for the requester, and only for them', async () => {
+    ready()
+    const a = (await ask(OWNER, featuredReq())).json.id as string
+    await ask(ADMIN, { action: 'approve', id: a })
+    expect(w.db.get(`users/${OWNER}/notifications/promo_${a}_ok`)).toMatchObject({ title: 'إعلانك بقى مميز ✅', read: false, unitId: UNIT })
+    const b = (await ask(OWNER, featuredReq({ reference: 'TX-300400' }))).json.id as string
+    await ask(ADMIN, { action: 'reject', id: b, note: 'التحويل مش ظاهر' })
+    expect(w.db.get(`users/${OWNER}/notifications/promo_${b}_no`)).toMatchObject({ title: 'تم رفض طلب الترويج', body: 'السبب: التحويل مش ظاهر' })
+    const p = (await ask(OWNER, { action: 'request', kind: 'plan', planId: 'broker-pro', method: 'vodafone', reference: 'TX-500600' })).json.id as string
+    await ask(ADMIN, { action: 'approve', id: p })
+    expect(w.db.get(`users/${OWNER}/notifications/promo_${p}_ok`)?.title).toBe('تم تفعيل باقتك ✅')
+    expect(w.db.list(`users/${OTHER}/notifications`)).toHaveLength(0)
+    expect(w.db.list(`users/${ADMIN}/notifications`)).toHaveLength(0)
+  })
+})

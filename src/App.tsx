@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { RequireAuth } from './components/RequireAuth'
 import { BackgroundChecks } from './components/BackgroundChecks'
+import { PushSync } from './components/PushSync'
 import { ReferralClaimer } from './components/ReferralClaimer'
 import { useSettings } from './contexts/SettingsContext'
 import { QuotaNotice, Spinner } from './components/ui'
@@ -40,6 +41,7 @@ export default function App() {
     <>
       <BackgroundChecks />
       <ReferralClaimer />
+      <PushSync />
       <Suspense fallback={<Spinner />}>
         <Routes>
           <Route element={<Layout />}>

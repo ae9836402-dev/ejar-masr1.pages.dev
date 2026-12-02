@@ -1,4 +1,5 @@
 import type { Env } from './env'
+import { pushForWrites } from './push'
 import { accessToken } from './google'
 
 export type FsValue = Record<string, unknown>
@@ -106,6 +107,7 @@ export async function commit(env: Env, writes: Write[]): Promise<void> {
     if (res.status === 409 || /ALREADY_EXISTS|FAILED_PRECONDITION|ABORTED/.test(text)) throw new ConflictError(`firestore commit conflict ${res.status}`)
     throw new Error(`firestore commit ${res.status}: ${text}`)
   }
+  await pushForWrites(env, writes) // phone notifications for the in-app notifications just saved (does nothing unless VAPID keys are set; never throws)
 }
 
 /**

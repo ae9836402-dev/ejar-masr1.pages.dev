@@ -7,7 +7,7 @@ import { db } from '../lib/firebase'
 import { usePageMeta } from '../lib/seo'
 import { Field, Spinner } from '../components/ui'
 
-interface Health { ai: boolean; aiProvider: string | null; cron: boolean; idEncryption: boolean; indexNow: boolean; paymob: boolean; cloudinary: boolean; email: boolean; siteUrl: boolean }
+interface Health { ai: boolean; aiProvider: string | null; cron: boolean; idEncryption: boolean; indexNow: boolean; paymob: boolean; cloudinary: boolean; email: boolean; siteUrl: boolean; push?: boolean }
 interface Check { provider: string; model: string; ok: boolean; ms: number; error: string; fallback: { model: string; ok: boolean; ms: number; error: string } | null; models: string[] }
 const randomKey = (): string => { const a = new Uint8Array(12); crypto.getRandomValues(a); return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('') }
 
@@ -40,6 +40,7 @@ export default function AdminSystem() {
     ['مفتاح الذكاء الاصطناعي (GEMINI_API_KEY أو ANTHROPIC_API_KEY)', health?.ai, 'لازم للمقالات'],
     ['CRON_SECRET', health?.cron, 'لتشغيل المقالات والفحص اليومي تلقائيًا (GitHub Actions)'],
     ['ID_ENC_KEY', health?.idEncryption, 'لتشفير صور الهوية. من غيره التوثيق مقفول'],
+    ['VAPID_PUBLIC_KEY و VAPID_PRIVATE_KEY', health?.push, 'إشعارات الهاتف. من غيرهم الإشعارات بتفضل جوه الموقع بس (docs/PUSH.md)'],
     ['مفاتيح Paymob (4 متغيرات)', health?.paymob, 'للدفع الإلكتروني'],
     ['مفاتيح Cloudinary (3 متغيرات)', health?.cloudinary, 'لرفع الصور'],
     ['RESEND_API_KEY', health?.email, 'لإيميلات الإشعارات'],

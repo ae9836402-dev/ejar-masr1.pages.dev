@@ -5,6 +5,7 @@ import {
 } from 'firebase/auth'
 import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc } from 'firebase/firestore'
 import { auth, db, googleProvider } from '../lib/firebase'
+import { detachForSignOut } from '../lib/push'
 import type { AccountType, UserDoc } from '../lib/types'
 
 interface AuthState {
@@ -110,7 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     signInGoogle: async () => { await signInWithPopup(auth, googleProvider) },
     resetPassword: (e) => sendPasswordResetEmail(auth, e),
-    signOut: () => fbSignOut(auth),
+    signOut: async () => { await detachForSignOut(); await fbSignOut(auth) }, // stop phone notifications for this member on this device first (needs the session)
     refreshProfile, toggleFavorite,
   }), [user, profile, loading, favorites, refreshProfile, toggleFavorite])
 

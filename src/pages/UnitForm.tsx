@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Timestamp, doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
+import { apiPost } from '../lib/api'
 import { ar } from '../i18n/ar'
 import { errDetail } from '../lib/errors'
 import { rt } from '../i18n/rent'
@@ -124,7 +125,7 @@ export default function UnitForm() {
       const batch = writeBatch(db)
       if (editing && id) {
         const owner = !isAdmin || (await getUnit(id))?.ownerId === user.uid
-        batch.update(doc(db, 'units', id), owner ? { ...editable, ownerName: profile.displayName, ownerType: profile.accountType } : editable)
+        batch.update(doc(db, 'units', id), { ...(owner ? { ...editable, ownerName: profile.displayName, ownerType: profile.accountType } : editable), updatedAt: serverTimestamp() }) // updatedAt = the honest <lastmod> of the page for search engines
         const ownerId = (await getDoc(doc(db, 'contacts', id))).data()?.ownerId ?? user.uid
         batch.set(doc(db, 'contacts', id), { ...contacts, ownerId })
       } else {
@@ -132,16 +133,18 @@ export default function UnitForm() {
         const days = settings.defaultAdDays
         batch.set(ref, {
           ...editable, ownerId: user.uid, ownerName: profile.displayName, ownerType: profile.accountType, ownerVerified: profile.verified && !profile.badgeHidden, ownerPlanUntil: profile.plan ? Timestamp.fromDate(profile.plan.until) : null,
-          status: 'active', hiddenByAdmin: false, durationMode: 'default', createdAt: serverTimestamp(),
+          status: 'active', hiddenByAdmin: false, durationMode: 'default', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
           expiresAt: days > 0 ? Timestamp.fromDate(addDays(new Date(), days - 1 / 1440)) : null,
         })
         batch.set(doc(db, 'contacts', ref.id), { ...contacts, ownerId: user.uid })
         await batch.commit()
+        void apiPost('/api/index-ping', { unitId: ref.id }).catch(() => undefined) // tell Bing & co. about the new page now (best effort)
         toast.ok(ar.form.published)
         nav(`/unit/${ref.id}`)
         return
       }
       await batch.commit()
+      void apiPost('/api/index-ping', { unitId: id }).catch(() => undefined)
       toast.ok(ar.form.updated)
       nav(`/unit/${id}`)
     } catch (e) {
