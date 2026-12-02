@@ -5,7 +5,7 @@ import { excerpt, readingMinutes, relinkSite, renderMarkdown } from './articleTe
 import { normalizeDesign, type DesignId } from '../../src/lib/designIds'
 import type { Env } from './env'
 import { previousSiteUrls, siteUrl } from './env'
-import { cloudinaryUrl, escapeHtml, safeJsonLd } from './logic'
+import { cloudinaryUrl, escapeHtml, isValidImageId, safeJsonLd } from './logic'
 import type { WireDoc } from './listings'
 import { GOVS } from './seo'
 
@@ -66,11 +66,11 @@ ${s.banner ? `<div class="draft">${escapeHtml(s.banner)}</div>` : ''}
 }
 
 const listingCard = (l: WireDoc): string => {
-  const img = Array.isArray(l.data.images) && l.data.images[0] ? `<img src="${escapeHtml(cloudinaryUrl(String(l.data.images[0]), 400, 300))}" alt="${escapeHtml(String(l.data.title ?? ''))}" width="400" height="300" loading="lazy">` : ''
+  const img = Array.isArray(l.data.images) && isValidImageId(l.data.images[0]) ? `<img src="${escapeHtml(cloudinaryUrl(String(l.data.images[0]), 400, 300))}" alt="${escapeHtml(String(l.data.title ?? ''))}" width="400" height="300" loading="lazy">` : ''
   return `<a class="card" href="/unit/${escapeHtml(l.id)}">${img}<div>${escapeHtml(String(l.data.title ?? '').slice(0, 70))}<small>${escapeHtml(String(l.data.areaName ?? ''))} — ${Number(l.data.price)} جنيه / ${l.data.rentType === 'daily' ? 'يوم' : 'شهر'}</small></div></a>`
 }
 const articleCard = (env: Env, e: DirEntry): string => {
-  const img = e.cover ? `<img src="${escapeHtml(cloudinaryUrl(e.cover, 400, 250))}" alt="${escapeHtml(e.coverAlt || e.title)}" width="400" height="250" loading="lazy">` : ''
+  const img = e.cover && isValidImageId(e.cover) ? `<img src="${escapeHtml(cloudinaryUrl(e.cover, 400, 250))}" alt="${escapeHtml(e.coverAlt || e.title)}" width="400" height="250" loading="lazy">` : ''
   return `<a class="card" href="/blog/${escapeHtml(encodeURIComponent(e.slug))}">${img}<div><strong>${escapeHtml(e.title)}</strong><small>${escapeHtml(e.description.slice(0, 110))}</small></div></a>`.replace('href="/blog', `href="${escapeHtml(new URL(blogUrl(env)).pathname)}`)
 }
 
@@ -85,14 +85,14 @@ export function renderArticle(env: Env, a0: ArticleDoc, rel: { listings: WireDoc
   const g = GOVS.find((x) => x.id === a.govId)
   const published = a.publishedAt ?? a.createdAt
   const cover = a.cover ?? a.images[0] ?? null
-  const coverUrl = cover ? imageUrl(cover.id, 1200) : undefined
+  const coverUrl = cover && isValidImageId(cover.id) ? imageUrl(cover.id, 1200) : undefined
   const crumbs = [{ name: BRAND, url: `${base}/` }, { name: 'المدونة', url: blogUrl(env) }, { name: a.title, url }]
   const toc = headings.filter((h) => h.level === 2)
   const body = `<nav class="crumbs" aria-label="مسار التنقل"><a href="/">${escapeHtml(BRAND)}</a> › <a href="/blog">المدونة</a></nav>
 <article>
 <h1>${escapeHtml(a.title)}</h1>
 <p class="meta"><time datetime="${published.toISOString()}">${escapeHtml(fmtDate(published))}</time> · ${readingMinutes(a.body)} دقائق قراءة</p>
-${cover ? `<figure class="cover"><img src="${escapeHtml(coverUrl as string)}" srcset="${escapeHtml(imageUrl(cover.id, 600))} 600w, ${escapeHtml(imageUrl(cover.id, 1200))} 1200w" sizes="(max-width: 760px) 100vw, 760px" alt="${escapeHtml(cover.alt || a.title)}" width="1200" height="800" fetchpriority="high"></figure>` : ''}
+${cover && coverUrl ? `<figure class="cover"><img src="${escapeHtml(coverUrl as string)}" srcset="${escapeHtml(imageUrl(cover.id, 600))} 600w, ${escapeHtml(imageUrl(cover.id, 1200))} 1200w" sizes="(max-width: 760px) 100vw, 760px" alt="${escapeHtml(cover.alt || a.title)}" width="1200" height="800" fetchpriority="high"></figure>` : ''}
 ${toc.length >= 3 ? `<nav class="toc" aria-label="محتوى المقال"><strong>في المقال</strong><ol>${toc.map((h) => `<li><a href="#${escapeHtml(h.id)}">${escapeHtml(h.text)}</a></li>`).join('')}</ol></nav>` : ''}
 ${html}
 ${a.faq.length ? `<section aria-labelledby="faq"><h2 id="faq">أسئلة شائعة</h2>${a.faq.map((f) => `<details><summary>${escapeHtml(f.q)}</summary><p>${escapeHtml(f.a)}</p></details>`).join('')}</section>` : ''}

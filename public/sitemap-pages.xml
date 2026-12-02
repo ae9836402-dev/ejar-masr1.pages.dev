@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A plain FILE (served straight from Cloudflare's CDN: no function, no database) listing the pages that always exist. It is a safety net next to the live
+  /sitemap.xml: if Search Console can read this one and not the other, the problem is the live one, and Google still learns about the main pages meanwhile.
+  It names the site address, so if you ever move to your own domain, replace "https://ejar-masr1.pages.dev" below with it (and submit it under the new property).
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://ejar-masr1.pages.dev/</loc></url>
+  <url><loc>https://ejar-masr1.pages.dev/search</loc></url>
+  <url><loc>https://ejar-masr1.pages.dev/features</loc></url>
+  <url><loc>https://ejar-masr1.pages.dev/blog</loc></url>
+  <url><loc>https://ejar-masr1.pages.dev/about</loc></url>
+  <url><loc>https://ejar-masr1.pages.dev/safety</loc></url>
+  <url><loc>https://ejar-masr1.pages.dev/contact</loc></url>
+  <url><loc>https://ejar-masr1.pages.dev/terms</loc></url>
+  <url><loc>https://ejar-masr1.pages.dev/privacy</loc></url>
+</urlset>

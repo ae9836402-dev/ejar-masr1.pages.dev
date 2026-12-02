@@ -229,3 +229,20 @@ describe('project wiring', () => {
     for (const r of ['/', '/api/*', '/unit/*', '/rent/*', '/sitemap.xml', '/robots.txt']) expect(routes.include).toContain(r)
   })
 })
+
+describe('the static fallback files in public/', () => {
+  it('sitemap-pages.xml is a well-formed list of pages of this site that really exist, without duplicates', () => {
+    const xml = readFileSync('public/sitemap-pages.xml', 'utf8')
+    const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
+    expect(locs.length).toBeGreaterThan(5)
+    expect(new Set(locs).size).toBe(locs.length)
+    for (const l of locs) expect(l).toMatch(/^https:\/\/ejar-masr1\.pages\.dev(\/[a-z-]*)?$/)
+    for (const page of ['/', '/search', '/features', '/blog', '/about', '/terms', '/privacy', '/safety', '/contact']) expect(locs).toContain(`https://ejar-masr1.pages.dev${page}`)
+    expect(xml.match(/<urlset[^>]*xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9"/)).not.toBeNull()
+  })
+  it('the static robots.txt (only a fallback) says the same as the live /robots.txt, apart from the address', async () => {
+    const live = (await call(robots, w.env, { method: 'GET', path: '/robots.txt' })).text
+    const strip = (t: string) => t.split('\n').filter((l) => l.trim() && !l.startsWith('Sitemap:')).join('|')
+    expect(strip(readFileSync('public/robots.txt', 'utf8'))).toBe(strip(live))
+  })
+})

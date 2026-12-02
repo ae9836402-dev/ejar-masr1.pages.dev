@@ -11,7 +11,7 @@ import { BRAND } from '../../src/lib/brand'
 import { ar } from '../../src/i18n/ar'
 import { LANDING_NOTES } from '../../src/content/landing'
 import { siteUrl } from '../_lib/env'
-import { cloudinaryUrl } from '../_lib/logic'
+import { cloudinaryUrls } from '../_lib/logic'
 import { bodyHtml, faqJsonLd } from '../_lib/seoBody'
 
 interface Loc { governorates: { id: string; name: string; nameEn: string }[] }
@@ -84,5 +84,5 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
       { h2: ar.landing.near, links: govs.filter((g) => g.slug !== gov.slug).map((g) => ({ href: `/rent/${g.slug}${type ? `/${type.id}` : ''}`, text: type ? `${plural} للإيجار في ${g.name}` : `وحدات للإيجار في ${g.name}` })) },
     ],
   })
-  return renderShell(request, env, { title: `${title} | ${BRAND}`, description, path, jsonLd, bodyHtml: html, noindex: empty, image: shown[0]?.data.images && Array.isArray(shown[0].data.images) && shown[0].data.images[0] ? cloudinaryUrl(String(shown[0].data.images[0])) : undefined, cacheControl: 'public, max-age=300, s-maxage=900' })
+  return renderShell(request, env, { title: `${title} | ${BRAND}`, description, path, jsonLd, bodyHtml: html, noindex: empty, image: cloudinaryUrls(shown[0]?.data.images, 1)[0], cacheControl: 'public, max-age=300, s-maxage=900' })
 }

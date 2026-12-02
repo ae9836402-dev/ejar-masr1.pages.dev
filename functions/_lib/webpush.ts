@@ -59,15 +59,25 @@ async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, bytes: 
 /** Largest plaintext one record can carry (4096-byte record - 16-byte tag - 1 delimiter byte). We send a single record. */
 export const MAX_PLAINTEXT = 4096 - 16 - 1
 
+/**
+ * Cloudflare's type definitions and the browser/Node ones disagree on three WebCrypto signatures (generateKey's return, exportKey('raw')'s return, and the
+ * `public` property of the ECDH parameters, which their types spell `$public` while the runtime wants `public`). These helpers state what the runtime really
+ * does, so the same code type-checks against either set of definitions.
+ */
+const newEcdhPair = async (): Promise<CryptoKeyPair> => (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair
+const exportRaw = async (key: CryptoKey): Promise<Uint8Array> => new Uint8Array((await crypto.subtle.exportKey('raw', key)) as ArrayBuffer)
+const ecdhBits = async (theirs: CryptoKey, mine: CryptoKey): Promise<Uint8Array> =>
+  new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: theirs } as unknown as Parameters<typeof crypto.subtle.deriveBits>[0], mine, 256))
+
 /** RFC 8291 encryption of `plaintext` for one device. Returns the complete request body (aes128gcm header + ciphertext). */
 export async function encryptPayload(sub: Pick<PushSubscriptionKeys, 'p256dh' | 'auth'>, plaintext: Uint8Array, opts: { salt?: Uint8Array; senderKeys?: CryptoKeyPair } = {}): Promise<Uint8Array> {
   if (plaintext.length > MAX_PLAINTEXT) throw new Error('push payload too large')
   const uaPublic = b64urlToBytes(sub.p256dh)
   const authSecret = b64urlToBytes(sub.auth)
-  const sender = opts.senderKeys ?? (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']))
-  const asPublic = new Uint8Array(await crypto.subtle.exportKey('raw', sender.publicKey))
+  const sender = opts.senderKeys ?? (await newEcdhPair())
+  const asPublic = await exportRaw(sender.publicKey)
   const uaKey = await crypto.subtle.importKey('raw', buf(uaPublic), { name: 'ECDH', namedCurve: 'P-256' }, false, [])
-  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, sender.privateKey, 256))
+  const ecdh = await ecdhBits(uaKey, sender.privateKey)
 
   // RFC 8291 3.4: IKM = HKDF(auth_secret, ecdh_secret, "WebPush: info" 0x00 ua_public as_public, 32)
   const ikm = await hkdf(authSecret, ecdh, concat(enc.encode('WebPush: info\0'), uaPublic, asPublic), 32)

@@ -4,8 +4,8 @@ import { siteUrl } from './_lib/env'
 import { getDocument, runQuery } from './_lib/firestore'
 import { loadDirectory } from './_lib/articleStore'
 import { getSnapshot, type WireDoc } from './_lib/listings'
-import { cloudinaryUrl, escapeHtml, isExpiredDate } from './_lib/logic'
-import { GOVS, changedAt, listingsFor, newestDay } from './_lib/seo'
+import { cloudinaryUrls, escapeHtml, isExpiredDate } from './_lib/logic'
+import { GOVS, changedAt } from './_lib/seo'
 import { fromWire } from './_lib/wire'
 
 const STATIC = ['/', '/search', '/features', '/about', '/terms', '/privacy', '/safety', '/contact']
@@ -27,7 +27,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const published = (await loadDirectory(env)).entries.filter((e) => e.status === 'published')
     if (published.length) {
       entries.push({ loc: `${base}/blog`, lastmod: new Date(Math.max(...published.map((e) => e.updatedAt))).toISOString().slice(0, 10) })
-      for (const e of published) entries.push({ loc: `${base}/blog/${encodeURIComponent(e.slug)}`, lastmod: new Date(e.updatedAt).toISOString().slice(0, 10), images: e.cover ? [cloudinaryUrl(e.cover)] : [] })
+      for (const e of published) entries.push({ loc: `${base}/blog/${encodeURIComponent(e.slug)}`, lastmod: new Date(e.updatedAt).toISOString().slice(0, 10), images: e.cover ? cloudinaryUrls([e.cover]) : [] })
     }
   } catch { complete = false /* no articles yet, or the database is unavailable */ }
   let types = DEFAULT_SETTINGS.unitTypes.map((t) => t.id)
@@ -44,16 +44,26 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       units = rows.map((r) => ({ id: r.id, data: JSON.parse(JSON.stringify(r.data)) as Record<string, unknown> }))
     }
     const live = units.filter((u) => !isExpiredDate(fromWire(u.data.expiresAt)))
-    const view: Parameters<typeof listingsFor>[0] = { builtAt: snap.builtAt, truncated: snap.truncated, units: live }
+    // One pass over the listings (not one filtered-and-sorted pass per governorate and per type, ~270 of them): this runs on a Worker that is stopped after
+    // 10 ms of CPU on Cloudflare's free plan, and a sitemap that does not answer is what Search Console reports as "Couldn't fetch".
+    const newest = new Map<string, number>() // "gov" and "gov|type" -> when the newest live listing there last changed
+    const note = (key: string, at: number) => { if ((newest.get(key) ?? -1) < at) newest.set(key, at) }
+    for (const u of live) {
+      const gov = u.data.governorateId
+      if (typeof gov !== 'string') continue
+      const at = changedAt(u)
+      note(gov, at)
+      if (typeof u.data.typeId === 'string') note(`${gov}|${u.data.typeId}`, at)
+    }
+    const day = (at: number | undefined): string | undefined => (at ? new Date(at).toISOString().slice(0, 10) : undefined)
     for (const g of GOVS) {
-      const inGov = listingsFor(view, g)
-      if (!inGov.length && !snap.truncated) continue
-      entries.push({ loc: `${base}/rent/${g.slug}`, lastmod: newestDay(inGov) })
-      for (const t of types) { const inType = listingsFor(view, g, t); if (inType.length || snap.truncated) entries.push({ loc: `${base}/rent/${g.slug}/${t}`, lastmod: newestDay(inType) }) }
+      if (!newest.has(g.id) && !snap.truncated) continue
+      entries.push({ loc: `${base}/rent/${g.slug}`, lastmod: day(newest.get(g.id)) })
+      for (const t of types) if (newest.has(`${g.id}|${t}`) || snap.truncated) entries.push({ loc: `${base}/rent/${g.slug}/${t}`, lastmod: day(newest.get(`${g.id}|${t}`)) })
     }
     for (const u of live) {
       const changed = changedAt(u)
-      const imgs = Array.isArray(u.data.images) ? (u.data.images as unknown[]).slice(0, 5).map((i) => cloudinaryUrl(String(i))) : []
+      const imgs = cloudinaryUrls(u.data.images) // only real photo addresses: a damaged id is skipped, never listed as a broken image
       entries.push({ loc: `${base}/unit/${u.id}`, lastmod: changed ? new Date(changed).toISOString().slice(0, 10) : undefined, images: imgs })
     }
   } catch { complete = false /* still serve the static part if Firestore quota is exhausted */ }

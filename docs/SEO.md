@@ -21,7 +21,7 @@
 
 **2) Google Search Console** (https://search.google.com/search-console)
 - أضف الموقع كـ **URL prefix** بالعنوان بالظبط: `https://ejar-masr1.pages.dev/` (أو دومينك). التوثيق بملف HTML جاهز في الموقع. لو الموقع متوثق قبل كده، كمّل.
-- **Sitemaps** ← اكتب `sitemap.xml` ← Submit. لازم تظهر «Success» وعدد الصفحات المكتشفة. لو ظهر «Couldn't fetch» استنى ساعة وارجع (بيحصل في أول مرة وبيتصلح لوحده في الأغلب)، ولو فضل ابعتلي صورة.
+- **Sitemaps** ← اكتب `sitemap.xml` ← Submit، وبعده ابعت كمان `sitemap-pages.xml` (ملف ثابت للصفحات الأساسية، شبكة أمان). لازم تظهر «Success» وعدد الصفحات المكتشفة. لو ظهر «تعذّر جلب الملف» شوف القسم الأخير في الصفحة دي.
 
 **3) اطلب فهرسة أهم الصفحات** (الأداة: فوق في Search Console ← **URL Inspection** ← الصق الرابط ← **Request indexing**). حد تقريبي 10 يوميًا، فابدأ بدول:
 `/` ثم `/rent/cairo` ثم `/rent/giza` ثم `/rent/alexandria` ثم `/blog` ثم `/features`، وبعدين 3 إلى 5 من أحسن إعلاناتك. لو الأداة قالت «URL is not on Google» فده طبيعي قبل الطلب. ماتطلبش الصفحة نفسها كل يوم.
@@ -30,8 +30,8 @@
 
 **5) فعّل IndexNow** (بيسرّع بينج وأخواته):
 - المفتاح المقترح (عشوائي وعام، مش سر): `bd7b1305f96489e8fcae065545cf216d`
-- في Cloudflare: متغير `INDEXNOW_KEY` بالقيمة دي (أو من لوحة الأدمن ← النظام)، وبعدين Redeploy. اتأكد إن `https://موقعك/indexnow-key.txt` بيعرض المفتاح بس.
-- في GitHub: Settings ← Secrets and variables ← Actions ← New repository secret: `INDEXNOW_KEY` (نفس القيمة) و`SITE_URL` (لو مش موجود من الـ sweep). وبعدين Actions ← indexnow ← Run workflow.
+- **في Cloudflare**: Workers & Pages ← مشروعك ← Settings ← Variables and secrets ← Add. **Name**: `INDEXNOW_KEY` (بالحروف الكبيرة بالظبط). **Value**: المفتاح اللي فوق. النوع Text كفاية. وبعدين Redeploy. اتأكد إن `https://ejar-masr1.pages.dev/indexnow-key.txt` بيعرض المفتاح بس (من غير أي كلام تاني).
+- **في GitHub**: الـ repo ← Settings ← Secrets and variables ← Actions ← New repository secret. أنشئ اتنين: **Name** `INDEXNOW_KEY` بنفس القيمة، و**Name** `SITE_URL` بالقيمة `https://ejar-masr1.pages.dev` (لو الـ sweep شغّال عندك يبقى `SITE_URL` موجود). وبعدين Actions ← indexnow ← Run workflow.
 
 **6) المحتوى**: جوجل مش بيفهرس صفحات قليلة أو فاضية. اهدف لـ **20 إعلان حقيقي على الأقل و10 مقالات** (من الأدمن ← المقالات)، موزعين على أكتر من محافظة. صفحة المحافظة اللي مفيهاش إعلانات `noindex` بالتصميم.
 
@@ -43,3 +43,11 @@
 - `site:ejar-masr1.pages.dev` في جوجل بيعرض اللي اتفهرس.
 - Search Console ← **Pages**: «Discovered, currently not indexed» يعني جوجل عارف الرابط ولسه ماجاش دوره (استنى ونشّط المحتوى والروابط). «Crawled, currently not indexed» يعني زحفها ومعجبتوش جودة أو تكرار (زوّد محتوى فريد).
 - افتح بنفسك: `/robots.txt` و`/sitemap.xml` و`/indexnow-key.txt` لازم يفتحوا، وصفحة إعلان لازم تتعرض بعنوانها.
+
+## لو الـ sitemap بيقول «تعذّر جلب الملف» (Couldn't fetch)
+ده معناه إن جوجل ما قدرش **يوصل** للملف (مش إن الملف غلط). الكود نفسه اتفحص: بيطلع XML سليم حتى مع عناوين فيها `&` و`<` وحروف عربية وإيموجي، وبياخد حوالي 3 مللي ثانية معالج لـ 300 إعلان (حد Cloudflare المجاني 10). بالترتيب:
+1. **افتح بنفسك** `https://ejar-masr1.pages.dev/sitemap.xml` في المتصفح. لازم يظهر XML فيه روابط. لو ظهر موقع عادي أو صفحة خطأ، صوّرها وابعتها.
+2. افتح `https://ejar-masr1.pages.dev/robots.txt`. لازم يظهر نص فيه سطر `Sitemap:` بنفس العنوان. لو الـ Sitemap بيشاور على عنوان تاني، يبقى المتغير `SITE_URL` في Cloudflare غلط: امسحه أو خليه `https://ejar-masr1.pages.dev` بالظبط.
+3. ابعت `sitemap-pages.xml` في Search Console. ده ملف ثابت من غير function ولا قاعدة بيانات: لو اتقرا «Success» والتاني لأ، يبقى المشكلة في الـ function (ابعتلي اللي ظهر في الخطوة 1). لو الاتنين «تعذّر»، المشكلة عند جوجل أو في وصوله للموقع، مش في الكود.
+4. في أول أيام أي موقع جديد ده بيحصل كتير وبيتصلح لوحده بعد زحف جوجل لصفحتك الرئيسية. اطلب فهرسة `/` من URL Inspection، واستنى 2 إلى 3 أيام.
+5. لو فضل: احذف الـ sitemap من Search Console (من القايمة ⋮) وأضفه تاني بالرابط الكامل، ومتكررش أكتر من مرة كل يومين.

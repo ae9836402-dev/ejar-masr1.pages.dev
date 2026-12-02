@@ -2,7 +2,7 @@ import type { Env } from '../_lib/env'
 import { siteUrl } from '../_lib/env'
 import { edgeCached } from '../_lib/edgeLimit'
 import { getDocument } from '../_lib/firestore'
-import { cloudinaryUrl, escapeHtml, isExpiredDate, isValidDocId } from '../_lib/logic'
+import { cloudinaryUrls, escapeHtml, isExpiredDate, isValidDocId } from '../_lib/logic'
 import { renderShell } from '../_lib/pages'
 import { govById } from '../_lib/seo'
 import { fromWire, toWire } from '../_lib/wire'
@@ -29,8 +29,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const priceTxt = `${Number(d.price)} جنيه / ${d.rentType === 'daily' ? 'يوم' : 'شهر'}`
   const title = `${str('title')} — ${unitLabel}`
   const description = `${unitLabel} بسعر ${priceTxt}. ${Number(d.rooms)} غرف، ${Number(d.bathrooms)} حمامات، ${Number(d.area)} م².`.slice(0, 300)
-  const images = Array.isArray(d.images) ? (d.images as string[]) : []
-  const image = images[0] ? cloudinaryUrl(images[0]) : undefined
+  const imageUrls = cloudinaryUrls(d.images) // only real photo addresses (a damaged id is skipped, never advertised as a broken picture)
+  const image = imageUrls[0]
 
   const gov = govById(d.governorateId)
   const base = siteUrl(env)
@@ -46,7 +46,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const listing = {
     '@type': 'RealEstateListing', name: str('title'), description: str('description').slice(0, 500) || description,
     url: `${base}${path}`, datePosted: d.createdAt instanceof Date ? d.createdAt.toISOString() : undefined,
-    image: images.slice(0, 5).map((i) => cloudinaryUrl(i)),
+    image: imageUrls,
     about: {
       '@type': 'Accommodation', numberOfRooms: Number(d.rooms), floorSize: { '@type': 'QuantitativeValue', value: Number(d.area), unitCode: 'MTK' },
       address: { '@type': 'PostalAddress', addressCountry: 'EG', addressRegion: str('governorateName'), addressLocality: str('areaName'), streetAddress: str('address') || undefined },
