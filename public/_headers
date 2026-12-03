@@ -21,7 +21,10 @@
   Cache-Control: public, max-age=86400
 
 /logo.png
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=2592000
+
+/logo-*.webp
+  Cache-Control: public, max-age=2592000
 
 /favicon.ico
   Cache-Control: public, max-age=86400

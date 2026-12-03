@@ -11,6 +11,12 @@ import './home-classic.css'
 
 const STORY = ['/design/classic-family-tower.webp', '/design/classic-stationery.webp', '/design/classic-family-sphinx.webp']
 
+/** Smaller 640w copies exist for these images, so phones do not download the 900px file for a ~360-530px box. */
+const SMALL = new Set(['/design/classic-family-tower.webp', '/design/classic-family-sphinx.webp', '/design/classic-wave.webp', '/design/classic-hero.webp'])
+const srcSet = (src: string) => (SMALL.has(src) ? `${src.replace('.webp', '-640.webp')} 640w, ${src} 900w` : undefined)
+/** `fetchpriority` goes through a spread: React 18 has no typed prop for it, but it passes the lowercase attribute straight to the DOM. */
+const HIGH_PRIORITY = { fetchpriority: 'high' } as Record<string, string>
+
 /** Home page, classic design: same content as always (hero + search, what is it, how it works, latest units, stats, articles, FAQ, CTA) in the ivory / navy / gold layout of design 1. */
 export function HomeClassic(d: HomeData) {
   const { locations, settings, gov, setGov, type, setType, rent, setRent, units, err, count, tab, setTab, posts, popular, go, steps } = d
@@ -39,7 +45,7 @@ export function HomeClassic(d: HomeData) {
             <Link to="/dashboard/new" className="btn-ghost">{ar.nav.add}</Link>
           </div>
         </div>
-        <div className="ch-art"><img ref={art} src="/design/classic-hero.webp" alt="شعار إيجار مصر: برج زجاجي فوق أبو الهول" width={900} height={900} /></div>
+        <div className="ch-art"><img ref={art} src="/design/classic-hero.webp" srcSet={srcSet('/design/classic-hero.webp')} sizes="(max-width: 900px) 360px, 520px" alt="شعار إيجار مصر: برج زجاجي فوق أبو الهول" width={900} height={900} decoding="async" {...HIGH_PRIORITY} /></div>
       </section>
 
       <div className="ch-wrap">
@@ -94,7 +100,7 @@ export function HomeClassic(d: HomeData) {
             <h2 className="ch-h font-display">{ar.home.whatTitle}</h2>
             <p className="text-mute">{ar.home.whatText}</p>
           </div>
-          <img className="reveal" src="/design/classic-wave.webp" alt="تصميم برج إيجار مصر" width={900} height={900} loading="lazy" />
+          <img className="reveal" src="/design/classic-wave.webp" srcSet={srcSet('/design/classic-wave.webp')} sizes="(max-width: 900px) 100vw, 640px" alt="تصميم برج إيجار مصر" width={900} height={900} loading="lazy" />
         </div>
       </section>
 
@@ -122,7 +128,7 @@ export function HomeClassic(d: HomeData) {
               </ol>
             </div>
             <div className="ch-frame" aria-hidden="true">
-              {STORY.map((src, i) => <img key={src} src={src} alt="" className={i === active ? 'on' : ''} loading="lazy" width={900} height={i === 1 ? 491 : 900} />)}
+              {STORY.map((src, i) => <img key={src} src={src} srcSet={srcSet(src)} sizes="(max-width: 900px) 100vw, 530px" alt="" className={i === active ? 'on' : ''} loading="lazy" width={900} height={i === 1 ? 491 : 900} />)}
             </div>
           </div>
         </div>
@@ -172,7 +178,7 @@ export function HomeClassic(d: HomeData) {
             <h2 className="ch-h font-display">عائلة إيجار مصر</h2>
             <p className="text-mute">هوية واحدة بأوجه متعددة، تتعرف عليها من أي علامة.</p>
           </div>
-          <img className="ch-brand-img reveal" src="/design/classic-family-sphinx.webp" alt="عائلة علامات إيجار مصر" width={900} height={900} loading="lazy" />
+          <img className="ch-brand-img reveal" src="/design/classic-family-sphinx.webp" srcSet={srcSet('/design/classic-family-sphinx.webp')} sizes="(max-width: 900px) 100vw, 640px" alt="عائلة علامات إيجار مصر" width={900} height={900} loading="lazy" />
         </div>
       </section>
 
