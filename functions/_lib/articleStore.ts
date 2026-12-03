@@ -1,5 +1,6 @@
 /** Storage for blog articles. The article body lives in articles/{slug}; a directory (one document, or a few once there are hundreds of articles) lists every article for the admin list, the public index, duplicate checks and sibling links. */
 import { edgePurge } from './edgeLimit'
+import { purgeSitemap } from './sitemapCache'
 import type { Env } from './env'
 import { commitGuarded, getDocument, type Write } from './firestore'
 import { minhash } from './articleQuality'
@@ -117,7 +118,7 @@ export async function saveArticle(env: Env, a: ArticleDoc, o: { create: boolean;
     guards[shardPath(i)] = sh?.updateTime
   }
   await commitGuarded(env, writes, guards)
-  await purgeArticle(a.slug); if (o.prevSlug) await purgeArticle(o.prevSlug)
+  await purgeArticle(a.slug, env); if (o.prevSlug) await purgeArticle(o.prevSlug, env)
   return entry
 }
 
@@ -128,9 +129,9 @@ export async function deleteArticle(env: Env, slug: string): Promise<boolean> {
   const sh = dir.shards[home]
   const json = JSON.stringify({ entries: sh.entries.filter((e) => e.slug !== slug) })
   await commitGuarded(env, [{ kind: 'delete', path: `articles/${slug}` }, { kind: 'upsert', path: sh.path, data: { json, updatedAt: new Date() } }], { [sh.path]: sh.updateTime })
-  await purgeArticle(slug)
+  await purgeArticle(slug, env)
   return true
 }
 
-/** Drops the cached copies (on this data center) of an article page and of the blog index / sitemap data. */
-export async function purgeArticle(slug: string): Promise<void> { await Promise.all([edgePurge(`blog:${slug}`), edgePurge('blog-directory')]) }
+/** Drops the cached copies (on this data center) of an article page, of the blog index data and (with `env`) of the sitemap itself, so a new article is listed at once. */
+export async function purgeArticle(slug: string, env?: Env): Promise<void> { await Promise.all([edgePurge(`blog:${slug}`), edgePurge('blog-directory'), env ? purgeSitemap(env) : undefined]) }

@@ -186,10 +186,10 @@ describe('/sitemap.xml: honest dates and no stale incomplete copy', () => {
     expect(lastmodOf(xml, 'https://site.test/unit/unitUntouched01')).toBe('2027-01-05')
     expect(lastmodOf(xml, 'https://site.test/rent/cairo')).toBe('2027-02-15') // the governorate page changed when its newest listing did
   })
-  it('a complete sitemap is cached for hours; one that could not read its listings is cached for only a couple of minutes', async () => {
+  it('a complete sitemap is cached for an hour; one that could not read its listings is cached for only a couple of minutes', async () => {
     listing('unitComplete001')
     const ok = await call(sitemap, w.env, { method: 'GET', path: '/sitemap.xml' })
-    expect(ok.res.headers.get('Cache-Control')).toContain('s-maxage=21600')
+    expect(ok.res.headers.get('Cache-Control')).toContain('s-maxage=3600')
     w.db.external = () => new Response('boom', { status: 500 })
     const orig = globalThis.fetch
     vi.stubGlobal('fetch', async (u: string | URL | Request, i?: RequestInit) => { if (String(u).includes('firestore.googleapis.com')) return new Response('down', { status: 503 }); return orig(u, i) })
@@ -197,7 +197,7 @@ describe('/sitemap.xml: honest dates and no stale incomplete copy', () => {
     const bad = await call(sitemap, w.env, { method: 'GET', path: '/sitemap.xml' })
     expect(bad.res.status).toBe(200) // still a valid sitemap with the static pages
     expect(bad.res.headers.get('Cache-Control')).toContain('s-maxage=120')
-    expect(bad.res.headers.get('Cache-Control')).not.toContain('21600')
+    expect(bad.res.headers.get('Cache-Control')).not.toContain('s-maxage=3600')
   })
 })
 

@@ -132,13 +132,19 @@ describe('the scheduler', () => {
     expect(callLLM).not.toHaveBeenCalled()
   })
   it('writes ONE draft per due tick, moves to the next topic, and is not due again straight away', async () => {
-    seedSettings()
+    seedSettings({ topics: [{ topic: PRIMARY, govId: '', typeId: '' }, { topic: 'شقق للايجار بالتجمع', govId: '', typeId: '' }] }) // two topics: after the first there is a next one, it is just not time yet
     callLLM.mockResolvedValue(fakeAnswer(PRIMARY))
     const first = await tick()
     expect(first.error).toBeNull(); expect(first.generated).toContain('مسودة')
     expect((await loadDirectory(env())).entries).toHaveLength(1)
     expect((await tick()).skipped).toBe('not due yet')
     expect(callLLM).toHaveBeenCalledTimes(2) // the short test draft scores low, so there is one revision call; the second tick calls nothing
+  })
+  it('makes one pass over the topic list and then stops (unless "loop" is on): with a single topic the second tick says all topics are done', async () => {
+    seedSettings()
+    callLLM.mockResolvedValue(fakeAnswer(PRIMARY))
+    expect((await tick()).error).toBeNull()
+    expect((await tick()).skipped).toBe('all topics are done')
   })
   it('respects the daily cap', async () => {
     seedSettings({ dayKey: new Date().toISOString().slice(0, 10), todayCount: 2, dailyMax: 2 })

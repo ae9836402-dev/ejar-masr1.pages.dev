@@ -6,6 +6,7 @@ import { loadDirectory } from './_lib/articleStore'
 import { getSnapshot, type WireDoc } from './_lib/listings'
 import { cloudinaryUrls, escapeHtml, isExpiredDate } from './_lib/logic'
 import { GOVS, changedAt } from './_lib/seo'
+import { sitemapRequest } from './_lib/sitemapCache'
 import { fromWire } from './_lib/wire'
 
 const STATIC = ['/', '/search', '/features', '/about', '/terms', '/privacy', '/safety', '/contact']
@@ -16,9 +17,9 @@ interface Entry { loc: string; lastmod?: string; images?: string[] }
  * once it has at least one listing (empty ones are noindex, see rent/[[path]].ts). Built from the shared listings snapshot, so it costs about one read
  * instead of the 500 it used to. Cached 6 h.
  */
-export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
   const cache = caches.default
-  const hit = await cache.match(request)
+  const hit = await cache.match(sitemapRequest(env)) // one fixed key, so publishing an article can drop it (see sitemapCache.ts)
   if (hit) return hit
   const base = siteUrl(env)
   const entries: Entry[] = STATIC.map((p) => ({ loc: `${base}${p}` }))
@@ -70,8 +71,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entries
     .map((u) => `<url><loc>${escapeHtml(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}${(u.images ?? []).map((i) => `<image:image><image:loc>${escapeHtml(i)}</image:loc></image:image>`).join('')}</url>`).join('\n')}\n</urlset>`
-  // A sitemap that is missing its listings (the database was briefly unavailable) must NOT stay cached for 6 hours: Google would keep seeing a site that "lost" its pages.
-  const res = new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': complete ? 'public, max-age=3600, s-maxage=21600' : 'public, max-age=60, s-maxage=120' } })
-  await cache.put(request, res.clone())
+  // A sitemap that is missing its listings (the database was briefly unavailable) must NOT stay cached for an hour: Google would keep seeing a site that "lost" its pages.
+  const res = new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': complete ? 'public, max-age=600, s-maxage=3600' : 'public, max-age=60, s-maxage=120' } })
+  await cache.put(sitemapRequest(env), res.clone())
   return res
 }
