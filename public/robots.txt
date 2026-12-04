@@ -3,7 +3,10 @@ Allow: /
 Disallow: /admin
 Disallow: /dashboard
 Disallow: /account
+<<<<<<< HEAD
 Disallow: /me$
+=======
+>>>>>>> 5a956d8c00d134214ce28d1e95640501886c397b
 Disallow: /rentals
 Disallow: /login
 Disallow: /api/
