@@ -46,6 +46,14 @@ export async function requireUser(request: Request, env: Env, opts: { admin?: bo
   return { uid, data: profile.data, isAdmin }
 }
 
-export async function readJson<T extends Record<string, unknown>>(request: Request): Promise<T> {
-  try { return (await request.json()) as T } catch { throw new HttpError(400, 'bad-json', 'طلب غير صالح') }
+/** Largest request body any endpoint accepts (the biggest legitimate one is the pair of ID photos, a few hundred KB each). */
+const MAX_BODY = 6_000_000
+
+export async function readJson<T extends Record<string, unknown>>(request: Request, maxBytes = MAX_BODY): Promise<T> {
+  // Reject oversized bodies before parsing them: parsing a huge JSON burns the Function's CPU budget (10 ms on the free plan) for nothing.
+  if (Number(request.headers.get('content-length') ?? 0) > maxBytes) throw new HttpError(413, 'too-large', 'الطلب كبير جدًا')
+  let text: string
+  try { text = await request.text() } catch { throw new HttpError(400, 'bad-json', 'طلب غير صالح') }
+  if (text.length > maxBytes) throw new HttpError(413, 'too-large', 'الطلب كبير جدًا')
+  try { return JSON.parse(text) as T } catch { throw new HttpError(400, 'bad-json', 'طلب غير صالح') }
 }
