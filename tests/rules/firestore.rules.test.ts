@@ -91,6 +91,18 @@ describe('users', () => {
 })
 
 describe('server-only and admin-only collections', () => {
+  it('phone-notification subscriptions are server-only: a device address can be neither read nor written from a browser, by anyone', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'pushSubs/abc123'), { uid: 'alice', endpoint: 'https://fcm.googleapis.com/fcm/send/secret', p256dh: 'k', auth: 'a' })
+    })
+    for (const who of ['alice', 'bob', 'admin']) {
+      await assertFails(getDoc(doc(as(who), 'pushSubs/abc123')))
+      await assertFails(setDoc(doc(as(who), 'pushSubs/abc123'), { uid: who, endpoint: 'https://evil.example.com' }))
+      await assertFails(setDoc(doc(as(who), 'pushSubs/new1'), { uid: who, endpoint: 'https://fcm.googleapis.com/fcm/send/x' }))
+    }
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'pushSubs/abc123')))
+  })
+
   it('invitation data is server-only: nobody can read or write it from a browser, not even the owner of the counters or an admin', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'referralStats/alice'), { code: 'ABCD2345', credits: 1 })

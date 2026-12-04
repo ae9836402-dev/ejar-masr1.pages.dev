@@ -38,6 +38,12 @@ npm run dev
 - الأدمن "حذف" إعلان = `status: removed` (soft delete). المعلن "حذف" = حذف فعلي.
 - بدل `_redirects` للـ SPA: Pages بتعمل fallback تلقائي لـ `index.html`، و`public/_routes.json` بيحدد الـ Functions على `/api/*` و`/unit/*` و`/rent/*` و`/sitemap.xml` بس.
 
+## الفهرسة في جوجل
+الـ sitemap والـ robots وIndexNow والخطوات اللي تعملها في Search Console وBing في [`docs/SEO.md`](docs/SEO.md).
+
+## إشعارات الهاتف
+أي عضو (من المتصفح أو من التطبيق المثبّت) يفعّل الإشعارات مرة، وبعدها كل إشعار يخص حسابه يوصله على الهاتف حتى لو الموقع مقفول. التفعيل على الموقع بيحتاج مفتاحين (`node scripts/generate-vapid.mjs`). التفاصيل في [`docs/PUSH.md`](docs/PUSH.md).
+
 ## الدعوات (ادعو صحابك)
 كل عضو عنده رابط دعوة، وصاحبه لما يبقى عضو حقيقي بياخدوا الاتنين تمييز مجاني، بحماية قوية من الحسابات الوهمية. التفاصيل والإعداد في [`docs/REFERRAL.md`](docs/REFERRAL.md). الأدمن بيتحكم من `/admin/referrals`.
 

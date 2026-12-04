@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { RequireAuth } from './components/RequireAuth'
 import { BackgroundChecks } from './components/BackgroundChecks'
+import { PushSync } from './components/PushSync'
 import { ReferralClaimer } from './components/ReferralClaimer'
 import { useSettings } from './contexts/SettingsContext'
 import { QuotaNotice, Spinner } from './components/ui'
@@ -12,6 +13,7 @@ const Search = lazy(() => import('./pages/Search'))
 const UnitDetail = lazy(() => import('./pages/UnitDetail'))
 const Auth = lazy(() => import('./pages/Auth'))
 const Account = lazy(() => import('./pages/Account'))
+const MyData = lazy(() => import('./pages/MyData'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const UnitForm = lazy(() => import('./pages/UnitForm'))
 const Compare = lazy(() => import('./pages/Compare'))
@@ -40,6 +42,7 @@ export default function App() {
     <>
       <BackgroundChecks />
       <ReferralClaimer />
+      <PushSync />
       <Suspense fallback={<Spinner />}>
         <Routes>
           <Route element={<Layout />}>
@@ -51,6 +54,7 @@ export default function App() {
             <Route path="rent/:gov" element={<Landing />} />
             <Route path="rent/:gov/:type" element={<Landing />} />
             <Route path="account" element={<RequireAuth><Account /></RequireAuth>} />
+            <Route path="me" element={<RequireAuth><MyData /></RequireAuth>} />
             <Route path="dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
             <Route path="dashboard/new" element={<RequireAuth><UnitForm /></RequireAuth>} />
             <Route path="dashboard/units/:id/edit" element={<RequireAuth><UnitForm /></RequireAuth>} />

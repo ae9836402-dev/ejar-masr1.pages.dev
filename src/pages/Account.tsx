@@ -14,15 +14,19 @@ import { Empty, ErrorBox, Field, Spinner } from '../components/ui'
 import { PayoutForm } from '../components/PayoutForm'
 import { IdVerification } from '../components/IdVerification'
 import { rt } from '../i18n/rent'
+import { PushSettings } from '../components/PushSettings'
 
 type Tab = 'favorites' | 'saved' | 'notifications' | 'profile' | 'identity' | 'payout'
+const TABS: Tab[] = ['favorites', 'saved', 'notifications', 'profile', 'identity', 'payout']
+/** A phone notification opens /account?tab=notifications (or identity): land on that tab. Anything else is ignored. */
+const initialTab = (): Tab => TABS.find((t) => t === new URLSearchParams(window.location.search).get('tab')) ?? 'favorites'
 interface Saved { id: string; query: string }
 
 export default function Account() {
   usePageMeta({ title: ar.account.title, noindex: true })
   const { user, profile, favorites, refreshProfile } = useAuth()
   const toast = useToast()
-  const [tab, setTab] = useState<Tab>('favorites')
+  const [tab, setTab] = useState<Tab>(initialTab)
   const [favUnits, setFavUnits] = useState<Unit[] | null>(null)
   const [saved, setSaved] = useState<Saved[] | null>(null)
   const [notifs, setNotifs] = useState<AppNotification[] | null>(null)
@@ -88,6 +92,7 @@ export default function Account() {
                 ))}
               </ul>
             ))}
+            {tab === 'notifications' && <PushSettings />}
             {tab === 'notifications' && (notifs === null ? <Spinner /> : notifs.length === 0 ? <Empty title={ar.account.notifEmpty} /> : (
               <ul className="space-y-3">
                 {notifs.map((n) => (

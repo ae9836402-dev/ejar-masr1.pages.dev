@@ -25,6 +25,11 @@ export interface Env {
   CRON_SECRET?: string // protects POST /api/sweep (daily job)
   /** Optional: extra secret text mixed into the one-way network fingerprints of the invitation system (falls back to FIREBASE_PROJECT_ID). Changing it only resets "same network" detection. */
   REFERRAL_SALT?: string
+  /** Phone notifications (Web Push). Generate the pair once with `node scripts/generate-vapid.mjs`. The public key is not secret; the private key is. Without them push is simply off. */
+  VAPID_PUBLIC_KEY?: string
+  VAPID_PRIVATE_KEY?: string
+  /** Optional contact the push services can reach if we misbehave: `mailto:you@example.com` or the site address. Defaults to the site address. */
+  VAPID_SUBJECT?: string
   RESEND_API_KEY?: string // transactional email (resend.com free tier)
   EMAIL_FROM?: string // e.g. "إيجار مصر <noreply@your-domain.com>"
   ANTHROPIC_API_KEY?: string // article writer (Claude): best Arabic quality, pay per use

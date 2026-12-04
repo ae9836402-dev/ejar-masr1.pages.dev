@@ -18,7 +18,9 @@ export function listingsFor(snap: Snapshot, gov: Gov, typeId?: string, now = Dat
 }
 
 /** `YYYY-MM-DD` of the newest listing, for <lastmod>. */
-export const newestDay = (docs: WireDoc[]): string | undefined => { const t = docs.length ? Math.max(...docs.map((d) => tsOf(d.data.createdAt) ?? 0)) : 0; return t ? new Date(t).toISOString().slice(0, 10) : undefined }
+/** When a listing last changed: its last edit if it has one, otherwise when it was published. (An honest lastmod is what makes Google re-crawl an edited page; a made-up one makes it ignore the field.) */
+export const changedAt = (d: WireDoc): number => Math.max(tsOf(d.data.updatedAt) ?? 0, tsOf(d.data.createdAt) ?? 0)
+export const newestDay = (docs: WireDoc[]): string | undefined => { const t = docs.length ? Math.max(...docs.map(changedAt)) : 0; return t ? new Date(t).toISOString().slice(0, 10) : undefined }
 
 export const rentWord = (d: WireDoc): string => (d.data.rentType === 'daily' ? 'يوم' : 'شهر')
 export const cardText = (d: WireDoc): string => `${String(d.data.title ?? '').slice(0, 80)} — ${Number(d.data.price)} جنيه / ${rentWord(d)}`

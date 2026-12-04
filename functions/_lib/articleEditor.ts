@@ -83,5 +83,5 @@ const safeHttps = (u: string): boolean => { try { return new URL(u).protocol ===
 export function sourcesBlock(r: Research | null): string | null {
   const src = (r?.sources ?? []).filter((s) => safeHttps(s.url)).slice(0, 8)
   if (!src.length) return null
-  return `## المصادر\n\n${src.map((s) => `- [${oneLine(s.title, 80).replace(/[\[\]()]/g, '') || 'مصدر'}](${s.url})`).join('\n')}`
+  return `## المصادر\n\n${src.map((s) => `- [${oneLine(s.title, 80).replace(/[[\]()]/g, '') || 'مصدر'}](${s.url})`).join('\n')}`
 }

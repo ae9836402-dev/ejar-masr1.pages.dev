@@ -43,3 +43,8 @@ export function cloudinaryUrl(id: string, w = 1200, h = 630): string {
   const [cloud, ...rest] = id.split(':')
   return `https://res.cloudinary.com/${cloud}/image/upload/f_auto,q_auto,w_${w},h_${h},c_fill/${rest.join(':')}`
 }
+
+/** Photo addresses for a list of stored ids (at most `max`): ids that are not in our own shape are DROPPED, so a page or a sitemap never lists a picture that cannot load. */
+export function cloudinaryUrls(ids: unknown, max = 5, w = 1200, h = 630): string[] {
+  return Array.isArray(ids) ? ids.filter(isValidImageId).slice(0, max).map((id) => cloudinaryUrl(id, w, h)) : []
+}

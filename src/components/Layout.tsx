@@ -42,7 +42,8 @@ export function Layout() {
             <Link to="/dashboard/new" className="btn-primary hidden sm:inline-flex">{ar.nav.add}</Link>
             {user ? (
               <div className="hidden items-center gap-1 md:flex">
-                <NavLink to="/account" className={linkCls}>{profile?.displayName ?? ar.nav.account}</NavLink>
+                <NavLink to="/me" className={linkCls}>{profile?.displayName ?? 'كل بياناتي'}</NavLink>
+                <NavLink to="/account" className={linkCls}>{ar.nav.account}</NavLink>
                 <NavLink to="/rentals" className={linkCls}>{rt.nav}</NavLink>
                 <NavLink to="/dashboard" className={linkCls}>{ar.nav.dashboard}</NavLink>
                 {isAdmin && <NavLink to="/admin" className={linkCls}>{ar.nav.admin}</NavLink>}
@@ -64,6 +65,7 @@ export function Layout() {
             <NavLink to="/compare" className={linkCls} onClick={close}>{ar.nav.compare}{compareCount > 0 && <span className="ms-1.5 inline-flex min-w-5 justify-center rounded-full bg-nile-dark px-1.5 text-xs font-semibold text-white dark:text-paper" aria-label={`${compareCount}`}>{compareCount}</span>}</NavLink>
             {user ? (
               <>
+                <NavLink to="/me" className={linkCls} onClick={close}>كل بياناتي</NavLink>
                 <NavLink to="/account" className={linkCls} onClick={close}>{ar.nav.account}</NavLink>
                 <NavLink to="/rentals" className={linkCls} onClick={close}>{rt.nav}</NavLink>
                 <NavLink to="/dashboard" className={linkCls} onClick={close}>{ar.nav.dashboard}</NavLink>

@@ -3,6 +3,7 @@ import { commit, commitGuarded, getDocument, runQuery, type Write } from '../_li
 import { HttpError, errorResponse, json, readJson, requireUser } from '../_lib/http'
 import { decryptJpegDataUrl, encryptJpegDataUrl, idKeyOk } from '../_lib/idcrypto'
 import { idEnabled, parseSubmission } from '../_lib/idverify'
+import { notifyWrite } from '../_lib/rentdb'
 
 const iso = (v: unknown): string | null => (v instanceof Date ? v.toISOString() : null)
 const clip = (v: unknown, n: number): string => (typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n) : '')
@@ -113,17 +114,19 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
     if (b.action === 'approve' || b.action === 'reject') {
       if (rec.data.status !== 'pending') throw new HttpError(409, 'decided', 'الطلب ده اتراجع قبل كده')
-      if (b.action === 'reject') { await commitGuarded(env, [mark('rejected')], guard); return json({ status: 'rejected' }) }
+      // The member is told about every decision (in the app and, if they turned it on, on their phone).
+      const tell = (title: string, text: string): Write => notifyWrite(uid, `idv_${uid}_${now.getTime()}`, title, text, null)
+      if (b.action === 'reject') { await commitGuarded(env, [mark('rejected'), tell('تم رفض طلب توثيق الهوية', note ? `السبب: ${note}` : 'ابعت الطلب تاني بصور أوضح من الصفحة الشخصية.')], guard); return json({ status: 'rejected' }) }
       if (!(await getDocument(env, `users/${uid}`))) throw new HttpError(404, 'user-gone', 'الحساب اتحذف. ارفض الطلب')
       const writes: Write[] = [mark('approved'), { kind: 'upsert', path: `users/${uid}`, data: { verified: true, badgeHidden: false, idVerifiedAt: now } }, ...(await badgeWrites(env, uid, true))]
-      await commitGuarded(env, writes, guard)
+      await commitGuarded(env, [...writes, tell('تم توثيق هويتك ✅', 'ظهرت علامة التوثيق على حسابك وإعلاناتك.')], guard)
       return json({ status: 'approved', adsUpdated: writes.length - 2 })
     }
 
     if (b.action === 'revoke') {
       if (rec.data.status !== 'approved') throw new HttpError(409, 'not-approved', 'الحساب ده مش موثّق بالهوية')
       const writes: Write[] = [mark('revoked'), { kind: 'upsert', path: `users/${uid}`, data: { verified: false } }, ...(await badgeWrites(env, uid, false))]
-      await commitGuarded(env, writes, guard)
+      await commitGuarded(env, [...writes, notifyWrite(uid, `idv_${uid}_${now.getTime()}`, 'تم إلغاء توثيق هويتك', note ? `السبب: ${note}` : 'اتشالت علامة التوثيق من حسابك. تواصل مع الإدارة لو محتاج توضيح.', null)], guard)
       return json({ status: 'revoked' })
     }
 

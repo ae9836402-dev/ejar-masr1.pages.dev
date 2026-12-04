@@ -106,3 +106,20 @@ describe('retention (optional auto-delete)', () => {
     expect(w.db.get('idVerifications/oldApproved01')).toMatchObject({ hasImages: false, status: 'approved' })
   })
 })
+
+describe('POST /api/id-verify: the member is told about the decision', () => {
+  const notes = (uid: string) => w.db.list(`users/${uid}/notifications`).map((n) => n.data)
+  it('approval, rejection (with the reason) and revoking each leave one notification for that member only', async () => {
+    ready()
+    await submit(); await ask(ADMIN, { action: 'approve', uid: OWNER })
+    expect(notes(OWNER)).toEqual([expect.objectContaining({ title: 'تم توثيق هويتك ✅', read: false })])
+    vi.setSystemTime(new Date(Date.now() + 60_000)) // the test clock is frozen: a real second decision is always at a later millisecond
+    await ask(ADMIN, { action: 'revoke', uid: OWNER, note: 'بيانات مختلفة' })
+    expect(notes(OWNER).map((n) => n.title).sort()).toEqual(['تم إلغاء توثيق هويتك', 'تم توثيق هويتك ✅'].sort())
+    expect(notes(OWNER).find((n) => n.title === 'تم إلغاء توثيق هويتك')?.body).toBe('السبب: بيانات مختلفة')
+
+    await submit(OTHER); await ask(ADMIN, { action: 'reject', uid: OTHER, note: 'الصورة مش واضحة' })
+    expect(notes(OTHER)).toEqual([expect.objectContaining({ title: 'تم رفض طلب توثيق الهوية', body: 'السبب: الصورة مش واضحة' })])
+    expect(notes(ADMIN)).toHaveLength(0)
+  })
+})

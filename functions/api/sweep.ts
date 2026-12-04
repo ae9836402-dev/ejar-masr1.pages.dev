@@ -5,6 +5,7 @@ import { commit, getDocument, runQuery, type Doc, type Write } from '../_lib/fir
 import { errorResponse, json, requireUser } from '../_lib/http'
 import { closeLeaseWrites } from '../_lib/leasing'
 import { purgeExpiredIdImages } from '../_lib/idretention'
+import { pushEnabled, takePushCost } from '../_lib/push'
 import { processOpenReferrals } from '../_lib/referral'
 import { cairoDayKey } from '../_lib/logic'
 import { daysBetween } from '../_lib/rent'
@@ -31,6 +32,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const today = cairoDayKey()
     const link = `${siteUrl(env)}/rentals`
     let used = 4
+    // With phone notifications on, an item that notifies people can cost up to ~14 more outbound requests (a lookup + one per device, for two people), so each run stops earlier.
+    const reserve = pushEnabled(env) ? 14 : 0
+    takePushCost() // forget pushes other requests made on this server: only this run's count against this run's budget
     const stats = { ended: 0, moveInReminders: 0, installmentReminders: 0, emails: 0 }
     let more = false
     const emails = new Map<string, string>()
@@ -40,6 +44,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     }
     const tell = async (uid: string, key: string, title: string, body: string, unitId: string, extra: Write[]) => {
       await commit(env, [notifyWrite(uid, key, title, body, unitId), ...extra]); used++
+      used += takePushCost() // phone notifications sent by that commit (a few requests per device) count against the budget too
       const to = await emailOf(uid)
       if (to && (await sendEmail(env, to, title, body, link))) { stats.emails++; used++ }
     }
@@ -48,7 +53,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const live = new Map<string, Doc>()
 
     for (const l of active) {
-      if (used + 4 > BUDGET) { more = true; break }
+      if (used + 4 + reserve > BUDGET) { more = true; break }
       if (String(l.data.endDate) < today) {
         const pays = await runQuery(env, { collection: 'payments', where: [{ field: 'leaseId', op: 'EQUAL', value: l.id }], limit: 100 })
         const unit = await getDocument(env, `units/${String(l.data.unitId)}`)
@@ -57,13 +62,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
           ...closeLeaseWrites(l.id, l.data, 'ended', pays, unit, today, S, { uid: String(l.data.tenantId), title: 'انتهى العقد', body: `انتهت مدة العقد على "${title}".` }),
           notifyWrite(String(l.data.ownerId), `lease_${l.id}_endo`, 'انتهى العقد', `انتهت مدة العقد على "${title}" والوحدة رجعت متاحة للعرض.`, String(l.data.unitId)),
         ])
-        used += 3; stats.ended++
+        used += 3 + takePushCost(); stats.ended++
         continue
       }
       live.set(l.id, l)
       const needsMoveIn = !!l.data.firstPaidAt && !l.data.moveInConfirmedAt && String(l.data.startDate) <= today
       if (needsMoveIn && l.data.moveInRemindedOn !== today && daysBetween(String(l.data.startDate), today) <= S.moveInReminderDays) {
-        if (used + 4 > BUDGET) { more = true; break }
+        if (used + 4 + reserve > BUDGET) { more = true; break }
         const title = String(l.data.unitTitle ?? '').slice(0, 60)
         await tell(String(l.data.tenantId), `mov_${l.id}_${today}`, 'هل استلمت الوحدة؟', `لو استلمت "${title}" أكّد الاستلام من صفحة إيجاراتي عشان الفلوس المحجوزة تتحول للمالك. لو لسه ما استلمتش بلّغنا من نفس الصفحة.`, String(l.data.unitId), [{ kind: 'upsert', path: `leases/${l.id}`, data: { moveInRemindedOn: today } }])
         stats.moveInReminders++
@@ -83,7 +88,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
           const hit = dl === rd || dl === 1 || dl === 0 || (over > 0 && over <= 13 && over % 3 === 1)
           const mark = `${today}`
           if (!hit || p.data.remindedOn === mark) continue
-          if (used + 4 > BUDGET) { more = true; break }
+          if (used + 4 + reserve > BUDGET) { more = true; break }
           const title = String(lease.data.unitTitle ?? '').slice(0, 60)
           const when = dl > 0 ? `باقي ${dl} يوم على قسط الإيجار` : dl === 0 ? 'قسط الإيجار مستحق النهارده' : `قسط الإيجار متأخر ${over} يوم`
           await tell(String(p.data.tenantId), `rem_${p.id}_${dl}`, `${when} — ${title}`, `${when} بقيمة ${String(p.data.amount)} جنيه. ادفع من صفحة إيجاراتي.`, String(p.data.unitId), [{ kind: 'upsert', path: `payments/${p.id}`, data: { remindedOn: mark } }])
@@ -99,7 +104,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     let referrals = 0
     if (!more) {
       const room = BUDGET - used - 6 // keep room for the ID-photo step below
-      if (room >= 9) { const r = await processOpenReferrals(env, Math.min(3, Math.floor((room - 2) / 7)), new Date()); used += r.cost; referrals = r.done }
+      if (room >= 9 + reserve) { const r = await processOpenReferrals(env, Math.min(3, Math.floor((room - 2) / (7 + reserve))), new Date()); used += r.cost + takePushCost(); referrals = r.done }
     }
     // Optional retention for ID photos (only when the admin set a number of months); a few per run, within the subrequest budget.
     const idPurged = await purgeExpiredIdImages(env, new Date(), Math.min(10, Math.floor((BUDGET - used - 3) / 1)))

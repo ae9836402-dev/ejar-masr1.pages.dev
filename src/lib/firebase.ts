@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app'
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
-import { connectAuthEmulator, getAuth, GoogleAuthProvider } from 'firebase/auth'
+import { browserLocalPersistence, browserPopupRedirectResolver, connectAuthEmulator, getAuth, getRedirectResult, GoogleAuthProvider, indexedDBLocalPersistence, initializeAuth } from 'firebase/auth'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 
 const cfg = {
@@ -28,7 +28,15 @@ if (appCheckKey && import.meta.env.VITE_USE_EMULATORS !== 'true') {
   initializeAppCheck(app, { provider: new ReCaptchaV3Provider(appCheckKey), isTokenAutoRefreshEnabled: true })
 }
 
-export const auth = getAuth(app)
+// Sign-in state is restored from the device without loading Google's hidden sign-in page (an extra ~93 KB iframe plus a config request that sat on the
+// page's critical path for every visitor, even those who never sign in). The popup helper is handed to signInWithPopup instead (see AuthContext),
+// so that page only loads when someone actually taps "Continue with Google".
+function makeAuth() {
+  try { return initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }) } catch { return getAuth(app) } // getAuth: already initialised (hot reload)
+}
+export const auth = makeAuth()
+/** Loads Google's sign-in page ahead of the tap (call it when the login screen opens), so the popup still opens instantly: browsers block popups that wait on a download. */
+export const prepareGoogleSignIn = (): void => { void getRedirectResult(auth, browserPopupRedirectResolver).catch(() => undefined) }
 export const db = getFirestore(app)
 export const googleProvider = new GoogleAuthProvider()
 

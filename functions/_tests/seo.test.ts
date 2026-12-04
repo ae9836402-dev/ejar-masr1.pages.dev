@@ -176,6 +176,31 @@ describe('/sitemap.xml', () => {
   })
 })
 
+describe('/sitemap.xml: honest dates and no stale incomplete copy', () => {
+  const lastmodOf = (xml: string, loc: string) => new RegExp(`<loc>${loc.replace(/[.*+?^${}()|[\\]\\]/g, '\\\\$&')}</loc><lastmod>([^<]+)</lastmod>`).exec(xml)?.[1]
+  it('dates a listing by its last edit when it has one, and by its publication otherwise', async () => {
+    listing('unitEdited0001', { createdAt: new Date('2027-01-01T10:00:00Z'), updatedAt: new Date('2027-02-15T10:00:00Z') })
+    listing('unitUntouched01', { createdAt: new Date('2027-01-05T10:00:00Z') })
+    const xml = (await call(sitemap, w.env, { method: 'GET', path: '/sitemap.xml' })).text
+    expect(lastmodOf(xml, 'https://site.test/unit/unitEdited0001')).toBe('2027-02-15')
+    expect(lastmodOf(xml, 'https://site.test/unit/unitUntouched01')).toBe('2027-01-05')
+    expect(lastmodOf(xml, 'https://site.test/rent/cairo')).toBe('2027-02-15') // the governorate page changed when its newest listing did
+  })
+  it('a complete sitemap is cached for an hour; one that could not read its listings is cached for only a couple of minutes', async () => {
+    listing('unitComplete001')
+    const ok = await call(sitemap, w.env, { method: 'GET', path: '/sitemap.xml' })
+    expect(ok.res.headers.get('Cache-Control')).toContain('s-maxage=3600')
+    w.db.external = () => new Response('boom', { status: 500 })
+    const orig = globalThis.fetch
+    vi.stubGlobal('fetch', async (u: string | URL | Request, i?: RequestInit) => { if (String(u).includes('firestore.googleapis.com')) return new Response('down', { status: 503 }); return orig(u, i) })
+    vi.setSystemTime(new Date(Date.now() + 7 * 3600_000)) // the first (good) copy has expired from the cache
+    const bad = await call(sitemap, w.env, { method: 'GET', path: '/sitemap.xml' })
+    expect(bad.res.status).toBe(200) // still a valid sitemap with the static pages
+    expect(bad.res.headers.get('Cache-Control')).toContain('s-maxage=120')
+    expect(bad.res.headers.get('Cache-Control')).not.toContain('s-maxage=3600')
+  })
+})
+
 describe('/robots.txt', () => {
   it('points at the sitemap of the configured site and blocks private and duplicate URLs', async () => {
     const r = await call(robots, w.env, { method: 'GET', path: '/robots.txt' })
@@ -202,5 +227,22 @@ describe('project wiring', () => {
   it('every dynamic route is listed in public/_routes.json (otherwise Cloudflare would serve the static fallback instead)', () => {
     const routes = JSON.parse(readFileSync('public/_routes.json', 'utf8')) as { include: string[] }
     for (const r of ['/', '/api/*', '/unit/*', '/rent/*', '/sitemap.xml', '/robots.txt']) expect(routes.include).toContain(r)
+  })
+})
+
+describe('the static fallback files in public/', () => {
+  it('sitemap-pages.xml is a well-formed list of pages of this site that really exist, without duplicates', () => {
+    const xml = readFileSync('public/sitemap-pages.xml', 'utf8')
+    const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
+    expect(locs.length).toBeGreaterThan(5)
+    expect(new Set(locs).size).toBe(locs.length)
+    for (const l of locs) expect(l).toMatch(/^https:\/\/ejar-masr1\.pages\.dev(\/[a-z-]*)?$/)
+    for (const page of ['/', '/search', '/features', '/blog', '/about', '/terms', '/privacy', '/safety', '/contact']) expect(locs).toContain(`https://ejar-masr1.pages.dev${page}`)
+    expect(xml.match(/<urlset[^>]*xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9"/)).not.toBeNull()
+  })
+  it('the static robots.txt (only a fallback) says the same as the live /robots.txt, apart from the address', async () => {
+    const live = (await call(robots, w.env, { method: 'GET', path: '/robots.txt' })).text
+    const strip = (t: string) => t.split('\n').filter((l) => l.trim() && !l.startsWith('Sitemap:')).join('|')
+    expect(strip(readFileSync('public/robots.txt', 'utf8'))).toBe(strip(live))
   })
 })
