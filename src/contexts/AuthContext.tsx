@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
-  GoogleAuthProvider, createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail,
+  GoogleAuthProvider, browserPopupRedirectResolver, createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail,
   sendEmailVerification, signInWithEmailAndPassword, signInWithPopup, signOut as fbSignOut, updateProfile, type User,
 } from 'firebase/auth'
 import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc } from 'firebase/firestore'
@@ -109,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await updateProfile(cred.user, { displayName: name })
       void sendEmailVerification(cred.user).catch(() => undefined) // proves the address is really theirs (invitation rewards need it); best-effort, never blocks sign-up
     },
-    signInGoogle: async () => { await signInWithPopup(auth, googleProvider) },
+    signInGoogle: async () => { await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver) },
     resetPassword: (e) => sendPasswordResetEmail(auth, e),
     signOut: async () => { await detachForSignOut(); await fbSignOut(auth) }, // stop phone notifications for this member on this device first (needs the session)
     refreshProfile, toggleFavorite,

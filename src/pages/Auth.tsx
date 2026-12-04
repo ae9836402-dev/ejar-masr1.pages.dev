@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ar } from '../i18n/ar'
 import { useAuth } from '../contexts/AuthContext'
 import { errCode } from '../lib/errors'
-import { firebaseConfigured } from '../lib/firebase'
+import { firebaseConfigured, prepareGoogleSignIn } from '../lib/firebase'
 import { usePageMeta } from '../lib/seo'
 import type { AccountType } from '../lib/types'
 import { Field } from '../components/ui'
@@ -22,6 +22,7 @@ function authMessage(e: unknown): string {
 export default function Auth() {
   usePageMeta({ title: ar.auth.loginTitle, noindex: true })
   const { user, signInEmail, signUpEmail, signInGoogle, resetPassword } = useAuth()
+  useEffect(() => { if (firebaseConfigured) prepareGoogleSignIn() }, []) // warm up Google sign-in only for people who opened the login screen
   const nav = useNavigate()
   const loc = useLocation()
   const from = (loc.state as { from?: string } | null)?.from ?? '/'
