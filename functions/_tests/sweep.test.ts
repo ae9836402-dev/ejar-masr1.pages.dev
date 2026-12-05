@@ -170,7 +170,9 @@ describe('POST /api/sweep: ads about to end', () => {
     const r = await sweep()
     expect(r.json).toMatchObject({ ok: true, expiryNotices: 1 })
     expect(exp()).toHaveLength(1); expect(exp()[0].data).toMatchObject({ unitId: UNIT, read: false })
-    expect(w.db.get(`units/${UNIT}`)?.expiryNoticeFor).toBeInstanceOf(Date)
+    const ad = w.db.get(`units/${UNIT}`)
+    expect(typeof ad?.expiryNoticeFor).toBe('string') // the marker is the expiry date the notice was sent for, kept as ISO text
+    expect(new Date(String(ad?.expiryNoticeFor)).getTime()).toBe(new Date(ad?.expiresAt as Date).getTime())
     expect((await sweep()).json).toMatchObject({ expiryNotices: 0 }); expect(exp()).toHaveLength(1)
   })
   it('ignores ads that end later, already ended, never end, are hidden or are not active', async () => {
@@ -181,7 +183,7 @@ describe('POST /api/sweep: ads about to end', () => {
   })
   it('notifies again when an admin moves the end date and it comes close again', async () => {
     base(); seedUnit(w.db, { expiresAt: inDays(2) }); await sweep()
-    w.db.seed(`units/${UNIT}`, { expiresAt: inDays(1) })
+    w.db.seed(`units/${UNIT}`, { ...w.db.get(`units/${UNIT}`), expiresAt: inDays(1) }) // like an admin editing only the end date: the old marker stays
     expect((await sweep()).json).toMatchObject({ expiryNotices: 1 })
   })
 })
