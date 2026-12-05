@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { onRequestPost } from '../api/sweep'
+import { resetPromoCache } from '../_lib/promo'
 import { ADMIN, CRON_SECRET, LEASE, OTHER, OWNER, TENANT, TODAY, UNIT, as, call, seedLease, seedPayment, seedUnit, seedUser, useWorld } from './harness'
 
 vi.mock('../_lib/google', () => import('./fakeGoogle'))
@@ -182,5 +183,61 @@ describe('POST /api/sweep: ads about to end', () => {
     base(); seedUnit(w.db, { expiresAt: inDays(2) }); await sweep()
     w.db.seed(`units/${UNIT}`, { expiresAt: inDays(1) })
     expect((await sweep()).json).toMatchObject({ expiryNotices: 1 })
+  })
+})
+
+describe('POST /api/sweep: ads above the plan limit', () => {
+  const hour = 3600_000
+  /** n active ads for OWNER, oldest first (ad0 is the oldest). */
+  const ads = (n: number, over: Record<string, unknown> = {}) => { for (let i = 0; i < n; i++) seedUnit(w.db, { id: `lim${String(i).padStart(7, '0')}`, createdAt: new Date(Date.now() - (n - i) * hour), ...over }) }
+  const status = (i: number) => w.db.get(`units/lim${String(i).padStart(7, '0')}`)?.status
+  const lim = () => notes(OWNER).filter((n) => n.id.startsWith('lim_'))
+  const broker = (extra: Record<string, unknown> = {}) => { base(); resetPromoCache(); seedUser(w.db, OWNER, { accountType: 'broker', ...extra }) }
+
+  it('hides the NEWEST ads above a free broker\'s limit (5), keeps the oldest, and tells them once', async () => {
+    broker(); ads(8)
+    const r = await sweep()
+    expect(r.json).toMatchObject({ ok: true, adLimitHidden: 3 })
+    expect([0, 1, 2, 3, 4].map(status)).toEqual(['active', 'active', 'active', 'active', 'active'])
+    expect([5, 6, 7].map(status)).toEqual(['hidden', 'hidden', 'hidden'])
+    expect(w.db.get('units/lim0000007')?.hiddenByLimit).toBe(true)
+    expect(lim()).toHaveLength(1); expect(String(lim()[0].data.title)).toContain('3')
+    // a second run finds nothing more to do and sends nothing again
+    expect((await sweep()).json).toMatchObject({ adLimitHidden: 0 }); expect(lim()).toHaveLength(1)
+  })
+  it('leaves an owner with no limit alone (owners are unlimited by default)', async () => {
+    base(); resetPromoCache(); ads(9)
+    expect((await sweep()).json).toMatchObject({ adLimitHidden: 0 }); expect(status(8)).toBe('active')
+  })
+  it('uses the paid plan\'s limit while it lasts, and the free one once it ended', async () => {
+    broker({ plan: { id: 'broker-basic', name: 'x', until: new Date(Date.now() + 5 * 86400000), revealLimit: 60, maxAds: 8, creditsLeft: 0 } }); ads(8)
+    expect((await sweep()).json).toMatchObject({ adLimitHidden: 0 })
+    w.db.seed(`users/${OWNER}`, { ...w.db.get(`users/${OWNER}`), plan: { id: 'broker-basic', name: 'x', until: new Date(Date.now() - 1000), revealLimit: 60, maxAds: 8, creditsLeft: 0 } })
+    expect((await sweep()).json).toMatchObject({ adLimitHidden: 3 })
+  })
+  it('only counts ads that are really on show (hidden, rented and expired ones do not count)', async () => {
+    broker(); ads(5)
+    for (let i = 0; i < 3; i++) seedUnit(w.db, { id: `old${i}00000000`, status: 'hidden', createdAt: new Date(Date.now() - 50 * hour) })
+    seedUnit(w.db, { id: 'rented000000', status: 'rented', createdAt: new Date(Date.now() - 51 * hour) })
+    seedUnit(w.db, { id: 'expired00000', expiresAt: new Date(Date.now() - hour), createdAt: new Date(Date.now() - 52 * hour) })
+    expect((await sweep()).json).toMatchObject({ adLimitHidden: 0 })
+  })
+  it('never touches an admin\'s ads', async () => {
+    broker({ role: 'admin' }); ads(9)
+    expect((await sweep()).json).toMatchObject({ adLimitHidden: 0 })
+  })
+  it('does nothing when switched off with AD_LIMIT_ENFORCEMENT=off', async () => {
+    broker(); ads(8); w.env.AD_LIMIT_ENFORCEMENT = 'off'
+    expect((await sweep()).json).toMatchObject({ adLimitHidden: 0 }); expect(status(7)).toBe('active')
+  })
+  it('hides at most 25 ads per owner per run, and only that owner\'s ads', async () => {
+    broker(); ads(40)
+    seedUser(w.db, OTHER); seedUnit(w.db, { id: 'other0000001', ownerId: OTHER, createdAt: new Date() })
+    expect((await sweep()).json).toMatchObject({ adLimitHidden: 25 })
+    expect(w.db.get('units/other0000001')?.status).toBe('active')
+  })
+  it('the notice is not something a member can mute', async () => {
+    broker(); ads(7); w.db.seed(`users/${OWNER}/prefs/notifications`, { off: ['ads'] })
+    await sweep(); expect(lim()).toHaveLength(1)
   })
 })

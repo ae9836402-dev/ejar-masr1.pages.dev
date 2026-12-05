@@ -7,6 +7,17 @@ export class HttpError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message) }
 }
 
+/**
+ * One structured line per suspicious event (bad or forged token, admin endpoint hit by a non-admin, rate limit tripped, banned account still calling, forged payment callback).
+ * Read them in Cloudflare: Workers & Pages > your project > Logs (or `wrangler pages deployment tail`), and filter on `"security"`.
+ * Deliberately NOT written to Firestore: an attacker could otherwise burn the free daily write quota just by tripping it. Never logs tokens, passwords or request bodies.
+ */
+export function securityEvent(request: Request | null, event: string, extra: Record<string, string | number | boolean | null> = {}): void {
+  try {
+    console.warn(JSON.stringify({ security: event, ip: request?.headers.get('CF-Connecting-IP') ?? null, path: request ? new URL(request.url).pathname : null, ...extra }))
+  } catch { /* logging must never break a request */ }
+}
+
 export const json = (data: unknown, status = 200, headers: Record<string, string> = {}): Response =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers } })
 
@@ -33,16 +44,17 @@ export async function requireUser(request: Request, env: Env, opts: { admin?: bo
     const name = e instanceof Error ? e.name : 'unknown'
     console.error('verifyIdToken failed:', name, e instanceof Error ? e.message : e)
     if (name === 'JWTExpired') throw new HttpError(401, 'token-expired', 'انتهت الجلسة، سجّل دخولك تاني')
+    securityEvent(request, 'auth-rejected', { reason: name }) // an expired token is normal; anything else (bad signature, wrong project, garbage) is worth seeing
     if (name === 'JWTClaimValidationFailed') throw new HttpError(401, 'project-mismatch', 'مشروع Firebase في السيرفر مختلف عن مشروع الموقع. راجع FIREBASE_PROJECT_ID')
     throw new HttpError(401, 'bad-token', 'تعذر التحقق من الجلسة، سجّل دخولك تاني')
   }
   // Free sign-up means anyone can own accounts; stop one account from draining the database quota through our API (no database cost for this check).
-  if (await overLimit(`api:${uid}`, 120, 600)) throw new HttpError(429, 'rate', 'طلبات كتير في وقت قصير، استنى شوية وجرّب تاني')
+  if (await overLimit(`api:${uid}`, 120, 600)) { securityEvent(request, 'rate-limited', { uid }); throw new HttpError(429, 'rate', 'طلبات كتير في وقت قصير، استنى شوية وجرّب تاني') }
   const profile = await getDocument(env, `users/${uid}`)
   if (!profile) throw new HttpError(403, 'no-profile', 'الحساب غير مكتمل')
-  if (profile.data.banned === true) throw new HttpError(403, 'banned', 'حسابك محظور')
+  if (profile.data.banned === true) { securityEvent(request, 'banned-user-request', { uid }); throw new HttpError(403, 'banned', 'حسابك محظور') }
   const isAdmin = profile.data.role === 'admin'
-  if (opts.admin && !isAdmin) throw new HttpError(403, 'forbidden', 'مش مسموح')
+  if (opts.admin && !isAdmin) { securityEvent(request, 'admin-denied', { uid }); throw new HttpError(403, 'forbidden', 'مش مسموح') }
   return { uid, data: profile.data, isAdmin }
 }
 

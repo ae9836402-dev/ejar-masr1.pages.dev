@@ -3,6 +3,7 @@ import { commitGuarded, getDocument, type Write } from '../_lib/firestore'
 import { HttpError, errorResponse, json, readJson, requireUser } from '../_lib/http'
 import { cairoDayKey, isExpiredDate, isValidDocId } from '../_lib/logic'
 import { activePlan, revealLimitFor } from '../_lib/promo'
+import { emailVerifiedOf } from '../_lib/referral'
 
 const DEFAULT_LIMIT = 20
 // Accounts younger than 24 h get a smaller allowance: a real new user reveals a handful of numbers, a scraper wants hundreds, and creating
@@ -22,7 +23,7 @@ async function dailyLimit(env: Env): Promise<number> {
 
 /**
  * POST /api/reveal { unitId }
- * Checks token -> not banned -> unit active & not expired -> per-user daily limit -> logs the reveal -> returns contacts.
+ * Checks token -> not banned -> unit active & not expired -> verified email (new reveals only) -> per-user daily limit -> logs the reveal -> returns contacts.
  * Revealing the same unit twice on one day costs a single unit of quota (deterministic log id).
  * Limit check and increment are separate calls (best-effort, not a transaction): concurrent requests may overshoot slightly.
  * Cost per call: ~6 reads + 3 writes of the Firestore Spark daily quota.
@@ -49,6 +50,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const counter = await getDocument(env, counterPath)
     const used = Number(counter?.data.count ?? 0)
 
+    // Phone numbers are only for members whose email is really theirs: making accounts is free, so without this one script could register a thousand and read every number.
+    // Checked only for a NEW reveal (re-opening one already revealed today costs nothing), and Google sign-in accounts are verified already.
+    if (!already && !(await emailVerifiedOf(env, user.uid))) throw new HttpError(403, 'email-unverified', 'فعّل إيميلك الأول عشان تشوف رقم المعلن. بعتنالك رابط التفعيل لما سجّلت، افتحه وبعدين حدّث الصفحة.')
     if (!already && used >= limit) throw new HttpError(429, 'limit', 'وصلت للحد اليومي لكشف بيانات التواصل')
 
     const contacts = await getDocument(env, `contacts/${unitId}`)

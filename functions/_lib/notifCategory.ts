@@ -19,13 +19,13 @@ export function categoryOf(key: string, type = ''): NotifCategory {
   if (type === 'duration' || type === 'report') return 'ads'
   if (INVITE_KEY.test(key)) return 'invites'
   if (/^(lease|pay|dep|mov|rem|ref)_/.test(key)) return 'rentals'
-  if (key.startsWith('exp_') || key.startsWith('adm_unit') || key.startsWith('adm_duration')) return 'ads'
+  if (key.startsWith('exp_') || key.startsWith('lim_') || key.startsWith('adm_unit') || key.startsWith('adm_duration')) return 'ads'
   if (key.startsWith('fav_')) return 'favorites'
   return 'account'
 }
 
 /** True when this particular notification may be muted by the person. Admin actions and money are not. */
 export function isMutable(key: string, type = ''): boolean {
-  if (key.startsWith('adm_')) return false
+  if (key.startsWith('adm_') || key.startsWith('lim_')) return false // admin actions and "your ads were hidden" are never optional
   return MUTABLE.includes(categoryOf(key, type))
 }

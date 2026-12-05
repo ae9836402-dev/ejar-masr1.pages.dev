@@ -1,7 +1,7 @@
 import { setDoc, doc, serverTimestamp } from 'firebase/firestore'
 import { db } from './firebase'
 import { isExpired } from './format'
-import { loadMuted } from './notif'
+import { isMuted } from './notif'
 import { getUnit } from './units'
 
 const EVERY_MS = 6 * 3600 * 1000
@@ -21,7 +21,7 @@ export async function checkFavorites(uid: string, favoriteIds: string[]): Promis
   const tKey = `ejar:fav-check:${uid}`, sKey = `ejar:fav-snap:${uid}`
   if (!favoriteIds.length || Date.now() - read<number>(tKey, 0) < EVERY_MS) return
   write(tKey, Date.now())
-  if ((await loadMuted(uid).catch(() => [])).includes('favorites')) return
+  if (await isMuted(uid, 'favorites')) return
   const before = read<Record<string, Snap>>(sKey, {})
   const after: Record<string, Snap> = {}
   const notify = (key: string, title: string, body: string, unitId: string) =>

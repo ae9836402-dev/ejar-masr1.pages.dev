@@ -59,7 +59,7 @@ export default function Auth() {
           </>
         )}
         <Field label={ar.auth.email}><input className="field" type="email" required dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>
-        <Field label={ar.auth.password}><input className="field" type="password" required minLength={6} dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></Field>
+        <Field label={ar.auth.password}><input className="field" type="password" required minLength={mode === 'signup' ? 8 : undefined} dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></Field>
         {msg && <p className="text-sm text-danger" role="alert">{msg}</p>}
         <button className="btn-primary w-full" disabled={busy} type="submit">{mode === 'login' ? ar.auth.login : ar.auth.signup}</button>
         <button type="button" className="btn-ghost w-full" disabled={busy} onClick={() => void run(signInGoogle)}>{ar.auth.google}</button>

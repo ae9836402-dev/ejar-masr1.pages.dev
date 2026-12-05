@@ -120,10 +120,12 @@ describe('payout details (where the owner receives rent)', () => {
 
 describe('favorites and notifications', () => {
   it('favorites belong to their user; a banned user cannot add', async () => {
-    await assertSucceeds(setDoc(doc(as('tenant'), 'users/tenant/favorites/u1'), { addedAt: Timestamp.now() }))
-    await assertFails(setDoc(doc(as('stranger'), 'users/tenant/favorites/u2'), { addedAt: Timestamp.now() }))
+    await assertSucceeds(setDoc(doc(as('tenant'), 'users/tenant/favorites/u1'), { createdAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(as('stranger'), 'users/tenant/favorites/u2'), { createdAt: serverTimestamp() }))
     await assertFails(getDoc(doc(as('stranger'), 'users/tenant/favorites/u1')))
-    await assertFails(setDoc(doc(as('banned'), 'users/banned/favorites/u1'), { addedAt: Timestamp.now() }))
+    await assertFails(setDoc(doc(as('banned'), 'users/banned/favorites/u1'), { createdAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(as('tenant'), 'users/tenant/favorites/u3'), { createdAt: serverTimestamp(), junk: 'x'.repeat(5000) })) // only { createdAt } may be stored
+    await assertFails(setDoc(doc(as('tenant'), 'users/tenant/favorites/u4'), { createdAt: Timestamp.fromMillis(1) })) // the time is the server's, not the client's
   })
   it('notifications: read and mark-read by their user only; users can not forge system notices', async () => {
     await assertSucceeds(getDoc(doc(as('tenant'), 'users/tenant/notifications/n1')))
@@ -131,13 +133,32 @@ describe('favorites and notifications', () => {
     await assertSucceeds(updateDoc(doc(as('tenant'), 'users/tenant/notifications/n1'), { read: true }))
     await assertFails(updateDoc(doc(as('tenant'), 'users/tenant/notifications/n1'), { text: 'You won!' }))
     await assertFails(setDoc(doc(as('tenant'), 'users/tenant/notifications/n2'), { type: 'payment', text: 'Your rent was refunded', read: false }))
-    await assertFails(setDoc(doc(as('stranger'), 'users/tenant/notifications/n3'), { type: 'saved-search', read: false }))
+    await assertFails(setDoc(doc(as('stranger'), 'users/tenant/notifications/n3'), { type: 'saved-search', title: 'x', body: 'y', unitId: null, read: false, createdAt: serverTimestamp() }))
   })
   it('a member may create "favorite" notices for themselves (price drop, rented, deleted), nothing else, and never for somebody else', async () => {
-    await assertSucceeds(setDoc(doc(as('tenant'), 'users/tenant/notifications/fav_price_u1_4000'), { type: 'favorite', title: 'x', body: 'y', read: false }))
-    await assertFails(setDoc(doc(as('tenant'), 'users/tenant/notifications/fav_price_u1_4000'), { type: 'favorite', title: 'changed', body: 'y', read: false })) // the second write is an overwrite: refused, so nothing duplicates
-    await assertFails(setDoc(doc(as('stranger'), 'users/tenant/notifications/fav_x'), { type: 'favorite', title: 'x', read: false }))
-    await assertFails(setDoc(doc(as('tenant'), 'users/tenant/notifications/n4'), { type: 'system', title: 'x', read: false }))
+    await assertSucceeds(setDoc(doc(as('tenant'), 'users/tenant/notifications/fav_price_u1_4000'), { type: 'favorite', title: 'x', body: 'y', unitId: null, read: false, createdAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(as('tenant'), 'users/tenant/notifications/fav_price_u1_4000'), { type: 'favorite', title: 'changed', body: 'y', unitId: null, read: false, createdAt: serverTimestamp() })) // the second write is an overwrite: refused, so nothing duplicates
+    await assertFails(setDoc(doc(as('stranger'), 'users/tenant/notifications/fav_x'), { type: 'favorite', title: 'x', body: 'y', unitId: null, read: false, createdAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(as('tenant'), 'users/tenant/notifications/n4'), { type: 'system', title: 'x', body: 'y', unitId: null, read: false, createdAt: serverTimestamp() }))
+  })
+  it('a member-written notice must have the exact shape and bounded text (no giant documents, no extra fields, no pre-read, no client clock)', async () => {
+    const at = (id: string, d: Record<string, unknown>) => setDoc(doc(as('tenant'), `users/tenant/notifications/${id}`), d)
+    const ok = { type: 'saved-search', title: 'x', body: 'y', unitId: 'abc12345', read: false, createdAt: serverTimestamp() }
+    await assertSucceeds(at('s1', ok))
+    await assertFails(at('s2', { ...ok, title: 'x'.repeat(121) }))
+    await assertFails(at('s3', { ...ok, body: 'y'.repeat(301) }))
+    await assertFails(at('s4', { ...ok, unitId: 'u'.repeat(65) }))
+    await assertFails(at('s5', { ...ok, extra: 'x'.repeat(10000) }))
+    await assertFails(at('s6', { ...ok, read: true }))
+    await assertFails(at('s7', { ...ok, createdAt: Timestamp.fromMillis(1) }))
+  })
+  it('saved searches: only { query, createdAt, lastCheckedAt }, query up to 500 characters', async () => {
+    const at = (id: string, d: Record<string, unknown>) => setDoc(doc(as('tenant'), `users/tenant/savedSearches/${id}`), d)
+    const ok = { query: 'gov=cairo', createdAt: serverTimestamp(), lastCheckedAt: serverTimestamp() }
+    await assertSucceeds(at('q1', ok))
+    await assertFails(at('q2', { ...ok, query: 'a'.repeat(501) }))
+    await assertFails(at('q3', { ...ok, extra: 'x' }))
+    await assertFails(at('q4', { ...ok, createdAt: Timestamp.fromMillis(1) }))
   })
   it('notification preferences: own document only, only the four optional kinds', async () => {
     const ref = (as_: ReturnType<typeof as>, uid = 'tenant') => doc(as_, `users/${uid}/prefs/notifications`)

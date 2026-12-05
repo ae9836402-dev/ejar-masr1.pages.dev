@@ -1,5 +1,6 @@
 import { showVerified } from '../lib/promo'
 import { usePaySettings } from '../lib/rentals'
+import { sendEmailVerification } from 'firebase/auth'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ar } from '../i18n/ar'
@@ -7,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useSettings } from '../contexts/SettingsContext'
 import { useToast } from '../contexts/ToastContext'
 import { ApiError, apiPost } from '../lib/api'
+import { auth } from '../lib/firebase'
 import { fmtDate, fmtNum, fmtPrice, isExpired, toWhatsAppNumber } from '../lib/format'
 import { images } from '../lib/images'
 import { toggleCompare, useCompareIds } from '../lib/compare'
@@ -36,6 +38,7 @@ export default function UnitDetail() {
   const [revealed, setRevealed] = useState<Revealed | null>(null)
   const [revealing, setRevealing] = useState(false)
   const [reveal, setRevealErr] = useState('')
+  const [revealCode, setRevealCode] = useState('')
   const [reporting, setReporting] = useState(false)
   const [renting, setRenting] = useState(false)
   const paySettings = usePaySettings()
@@ -83,10 +86,13 @@ export default function UnitDetail() {
   const fav = favorites.has(unit.id)
 
   async function doReveal() {
-    setRevealing(true); setRevealErr('')
+    setRevealing(true); setRevealErr(''); setRevealCode('')
     try { setRevealed(await apiPost<Revealed>('/api/reveal', { unitId: unit!.id })) }
-    catch (e) { setRevealErr(e instanceof ApiError && e.status === 429 ? ar.unit.limitReached : e instanceof ApiError ? e.message : ar.errors.generic) }
+    catch (e) { setRevealErr(e instanceof ApiError && e.status === 429 ? ar.unit.limitReached : e instanceof ApiError ? e.message : ar.errors.generic); setRevealCode(e instanceof ApiError ? e.code : '') }
     finally { setRevealing(false) }
+  }
+  async function resendVerification() {
+    try { if (auth.currentUser) await sendEmailVerification(auth.currentUser); toast.ok('بعتنالك رابط التفعيل على إيميلك') } catch { toast.err(ar.errors.generic) }
   }
   async function share() {
     try {
@@ -188,6 +194,7 @@ export default function UnitDetail() {
               <Link className="btn-primary w-full" to="/login" state={{ from: `/unit/${unit.id}` }}>{ar.unit.loginToReveal}</Link>
             )}
             {reveal && <p className="text-sm text-danger" role="alert">{reveal}</p>}
+            {revealCode === 'email-unverified' && <button type="button" className="btn-ghost w-full text-sm" onClick={() => void resendVerification()}>ابعتلي رابط التفعيل تاني</button>}
             {unit.status === 'active' && !isOwner && (user ? (
               <>
                 <button type="button" className="btn-primary w-full" disabled={banned || !profile || !paySettings.paymentsEnabled} onClick={() => setRenting(true)}>{rt.request}</button>

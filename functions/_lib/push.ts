@@ -44,7 +44,7 @@ export function urlForNotification(key: string, unitId?: string | null): string 
   if (/^(lease|pay|dep|ref|mov|rem)_/.test(key)) return '/rentals'
   if (key.startsWith('promo_')) return '/plans'
   if (key.startsWith('idv_')) return '/account?tab=identity'
-  if (key.startsWith('exp_') || key.startsWith('adm_unit') || key.startsWith('adm_duration')) return '/dashboard'
+  if (key.startsWith('exp_') || key.startsWith('lim_') || key.startsWith('adm_unit') || key.startsWith('adm_duration')) return '/dashboard'
   if (key.startsWith('adm_user')) return '/account'
   if (key.startsWith('fav_') && typeof unitId === 'string' && /^[A-Za-z0-9_-]{6,64}$/.test(unitId)) return `/unit/${unitId}`
   return '/account?tab=notifications'

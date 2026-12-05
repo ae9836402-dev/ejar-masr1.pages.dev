@@ -71,12 +71,16 @@ service cloud.firestore {
 
       match /favorites/{unitId} {
         allow read: if signedIn() && request.auth.uid == uid;
-        allow create: if isActiveUser() && request.auth.uid == uid;
+        // Exactly what the app writes ({ createdAt }): nothing else can be stored here, so the space cannot be used as free storage.
+        allow create: if isActiveUser() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt == request.time;
         allow delete: if signedIn() && request.auth.uid == uid;
       }
       match /savedSearches/{id} {
         allow read, delete: if signedIn() && request.auth.uid == uid;
-        allow create: if isActiveUser() && request.auth.uid == uid && request.resource.data.query is string && request.resource.data.query.size() <= 500;
+        allow create: if isActiveUser() && request.auth.uid == uid && request.resource.data.query is string && request.resource.data.query.size() <= 500
+          && request.resource.data.keys().hasOnly(['query', 'createdAt', 'lastCheckedAt'])
+          && request.resource.data.createdAt == request.time && request.resource.data.lastCheckedAt == request.time;
         allow update: if signedIn() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastCheckedAt']);
       }
       // Where the owner wants to receive rent. Readable by the owner and admins only.
@@ -100,7 +104,16 @@ service cloud.firestore {
       match /notifications/{id} {
         allow read, delete: if signedIn() && request.auth.uid == uid;
         allow update: if signedIn() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
-        allow create: if isAdmin() || (isActiveUser() && request.auth.uid == uid && request.resource.data.type in ['saved-search', 'favorite']);
+        // Members may only write the two in-site notices their own browser produces (saved-search, favorite), in exactly the shape the app uses and with bounded text:
+        // they can neither forge a system notice nor stuff a large document into their own inbox. Everything else is written by the server.
+        allow create: if isAdmin() || (isActiveUser() && request.auth.uid == uid
+          && request.resource.data.type in ['saved-search', 'favorite']
+          && request.resource.data.keys().hasOnly(['type', 'title', 'body', 'unitId', 'read', 'createdAt'])
+          && request.resource.data.title is string && request.resource.data.title.size() <= 120
+          && request.resource.data.body is string && request.resource.data.body.size() <= 300
+          && (request.resource.data.unitId == null || (request.resource.data.unitId is string && request.resource.data.unitId.size() <= 64))
+          && request.resource.data.read == false
+          && request.resource.data.createdAt == request.time);
       }
     }
 

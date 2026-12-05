@@ -23,6 +23,7 @@ export interface Env {
   /** Secret: 32 random bytes in base64 (`openssl rand -base64 32`). Encrypts ID photos at rest; without it new ID submissions are refused. */
   ID_ENC_KEY?: string
   CRON_SECRET?: string // protects POST /api/sweep (daily job)
+  AD_LIMIT_ENFORCEMENT?: string // 'off' stops the daily job from hiding ads above a member's plan limit (anything else = on)
   /** Optional: extra secret text mixed into the one-way network fingerprints of the invitation system (falls back to FIREBASE_PROJECT_ID). Changing it only resets "same network" detection. */
   REFERRAL_SALT?: string
   /** Phone notifications (Web Push). Generate the pair once with `node scripts/generate-vapid.mjs`. The public key is not secret; the private key is. Without them push is simply off. */

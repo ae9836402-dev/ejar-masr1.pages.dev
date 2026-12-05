@@ -268,7 +268,7 @@ describe('what the person chose not to receive', () => {
   })
   it('opens the page a notification is about: reminders to rentals, ad notices to the dashboard, a favourite to its ad', () => {
     expect(urlForNotification('mov_5_2027-03-10')).toBe('/rentals'); expect(urlForNotification('rem_p1_3')).toBe('/rentals')
-    expect(urlForNotification('exp_u1_2027-03-12')).toBe('/dashboard'); expect(urlForNotification('adm_unit-hidden_u1_9')).toBe('/dashboard'); expect(urlForNotification('adm_duration_u1_9')).toBe('/dashboard')
+    expect(urlForNotification('exp_u1_2027-03-12')).toBe('/dashboard'); expect(urlForNotification('lim_u1_2027-03-10')).toBe('/dashboard'); expect(urlForNotification('adm_unit-hidden_u1_9')).toBe('/dashboard'); expect(urlForNotification('adm_duration_u1_9')).toBe('/dashboard')
     expect(urlForNotification('adm_user-banned_u1_9')).toBe('/account')
     expect(urlForNotification('fav_price_unit0001_4000', 'unit0001')).toBe('/unit/unit0001')
     expect(urlForNotification('fav_price_x_1', '../evil')).toBe('/account?tab=notifications')

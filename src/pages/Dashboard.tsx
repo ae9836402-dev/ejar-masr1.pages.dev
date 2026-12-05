@@ -13,14 +13,15 @@ import { Badge, Empty, ErrorBox, Spinner } from '../components/ui'
 import { OwnerLeases } from '../components/OwnerLeases'
 import { OwnerOverview } from '../components/OwnerOverview'
 import { rt } from '../i18n/rent'
-import { isFeaturedUnit } from '../lib/promo'
+import { adLimit, isFeaturedUnit } from '../lib/promo'
+import { loadPromoSettings } from '../lib/promoStore'
 import { fmtYmd, loadRentals, type RentalsData } from '../lib/rentals'
 
 interface Stats { views: number; reveals: number }
 
 export default function Dashboard() {
   usePageMeta({ title: ar.dash.title, noindex: true })
-  const { user, banned } = useAuth()
+  const { user, profile, banned } = useAuth()
   const toast = useToast()
   const [units, setUnits] = useState<Unit[] | null>(null)
   const [stats, setStats] = useState<Record<string, Stats>>({})
@@ -47,6 +48,12 @@ export default function Dashboard() {
 
   async function setStatus(u: Unit, status: UnitStatus) {
     try {
+      // Putting an ad back on show counts against the plan's limit exactly like publishing a new one (the server also hides any excess each day, see docs/PROMO.md).
+      if (status === 'active' && u.status !== 'active' && profile?.role !== 'admin') {
+        const cap = adLimit(profile, await loadPromoSettings())
+        const live = (units ?? []).filter((x) => x.status === 'active' && !isExpired(x.expiresAt)).length
+        if (cap > 0 && live >= cap) { toast.err(`وصلت للحد الأقصى (${cap} إعلانات نشطة). اشترك في باقة سمسار عشان تعرض أكتر، أو أخفِ إعلان تاني الأول.`); return }
+      }
       await updateDoc(doc(db, 'units', u.id), { status })
       setUnits((p) => p?.map((x) => (x.id === u.id ? { ...x, status } : x)) ?? null)
     } catch { toast.err(ar.errors.generic) }

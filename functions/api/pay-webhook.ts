@@ -1,6 +1,6 @@
 import type { Env } from '../_lib/env'
 import { commit, commitGuarded, getDocument, runQuery, type Write } from '../_lib/firestore'
-import { json } from '../_lib/http'
+import { json, securityEvent } from '../_lib/http'
 import { verifyCallbackHmac } from '../_lib/paymob'
 import { notifyWrite } from '../_lib/rentdb'
 
@@ -19,7 +19,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   try { body = (await request.json()) as Obj } catch { return json({ error: 'bad-json' }, 400) }
   const obj = rec(body.obj)
   if (body.type !== 'TRANSACTION' || !Object.keys(obj).length) return json({ ok: true, ignored: true })
-  if (!(await verifyCallbackHmac(obj, hmac, env.PAYMOB_HMAC_SECRET ?? ''))) return json({ error: 'bad-hmac' }, 401)
+  if (!(await verifyCallbackHmac(obj, hmac, env.PAYMOB_HMAC_SECRET ?? ''))) { securityEvent(request, 'webhook-bad-signature'); return json({ error: 'bad-hmac' }, 401) }
 
   try {
     const order = rec(obj.order)

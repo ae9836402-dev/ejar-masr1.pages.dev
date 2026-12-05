@@ -1,6 +1,6 @@
 import { Timestamp, addDoc, collection, doc, getDocs, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from './firebase'
-import { loadMuted } from './notif'
+import { isMuted } from './notif'
 import { paramsToFilters, searchUnits } from './units'
 
 const CHECK_EVERY_MS = 6 * 3600 * 1000
@@ -12,7 +12,7 @@ const CHECK_EVERY_MS = 6 * 3600 * 1000
 export async function checkSavedSearches(uid: string): Promise<void> {
   const key = `ejar:ss-check:${uid}`
   try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1') } catch { /* ignore */ }
-  if ((await loadMuted(uid).catch(() => [])).includes('search')) return // the member turned these off in Notifications
+  if (await isMuted(uid, 'search')) return // the member turned these off in Notifications
   const snap = await getDocs(collection(db, 'users', uid, 'savedSearches'))
   for (const d of snap.docs) {
     const data = d.data()

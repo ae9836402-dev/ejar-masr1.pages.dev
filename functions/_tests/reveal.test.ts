@@ -92,3 +92,31 @@ describe('POST /api/reveal (contact details are only given out through this endp
     expect((await call(onRequestPost, w.env, { body: { unitId: UNIT } })).status).toBe(401)
   })
 })
+
+describe('POST /api/reveal: a verified email is required to see a phone number', () => {
+  const lookup = (verified: boolean) => (url: string) => (url.includes('accounts:lookup') ? new Response(JSON.stringify({ users: [{ emailVerified: verified }] })) : new Response('{}'))
+  it('refuses an unverified email (403 email-unverified), returns no number, and uses no quota', async () => {
+    ready(); w.db.external = lookup(false)
+    const r = await reveal()
+    expect([r.status, r.json.error]).toEqual([403, 'email-unverified'])
+    expect(JSON.stringify(r.json)).not.toContain('01099998888')
+    expect(w.db.get(`revealCounts/${TENANT}_${cairoDayKey()}`)).toBeUndefined()
+    expect(w.db.get(`revealLogs/${TENANT}_${UNIT}_${cairoDayKey()}`)).toBeUndefined()
+  })
+  it('lets the same member in once the email is verified', async () => {
+    ready(); w.db.external = lookup(false)
+    expect((await reveal()).status).toBe(403)
+    w.db.external = lookup(true)
+    expect((await reveal()).status).toBe(200)
+  })
+  it('treats a failing identity lookup as "not verified" (it never opens on a guess)', async () => {
+    ready(); w.db.external = () => new Response('boom', { status: 503 })
+    expect((await reveal()).status).toBe(403)
+  })
+  it('re-opening a number already revealed today needs no new lookup', async () => {
+    ready(); expect((await reveal()).status).toBe(200)
+    w.db.resetCounters(); w.db.external = lookup(false)
+    expect((await reveal()).status).toBe(200)
+    expect(w.db.externalCalls.filter((c) => c.url.includes('accounts:lookup'))).toHaveLength(0)
+  })
+})

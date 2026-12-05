@@ -20,7 +20,8 @@ export class FakeFirestore {
   counters: Counters = { reads: 0, writes: 0, fetches: 0 }
   /** Every non-Firestore outbound call (Paymob, Resend, Identity Toolkit, ...) is recorded here and answered by `external`. */
   externalCalls: { url: string; init?: RequestInit; body?: unknown }[] = []
-  external: (url: string, init?: RequestInit) => Response | Promise<Response> = () => new Response('{}', { status: 200 })
+  /** By default Identity Toolkit says every email is verified (tests about verification override this). */
+  external: (url: string, init?: RequestInit) => Response | Promise<Response> = (url) => (url.includes('accounts:lookup') ? new Response(JSON.stringify({ users: [{ emailVerified: true }] })) : new Response('{}', { status: 200 }))
   failCommit = false
 
   seed(path: string, data: Record<string, unknown>): void {

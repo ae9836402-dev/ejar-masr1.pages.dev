@@ -23,7 +23,7 @@ export function notifLink(n: Pick<Notif, 'id' | 'unitId' | 'category'>): string 
   if (n.id.startsWith('promo_')) return '/plans'
   if (n.id.startsWith('idv_')) return '/account?tab=identity'
   if (n.id.startsWith('adm_user')) return '/account'
-  if (n.id.startsWith('exp_') || n.id.startsWith('adm_unit') || n.id.startsWith('adm_duration')) return '/dashboard'
+  if (n.id.startsWith('exp_') || n.id.startsWith('lim_') || n.id.startsWith('adm_unit') || n.id.startsWith('adm_duration')) return '/dashboard'
   if (n.unitId) return `/unit/${n.unitId}`
   return null
 }
@@ -63,6 +63,10 @@ const prefsRef = (uid: string) => doc(db, 'users', uid, 'prefs', 'notifications'
 export async function loadMuted(uid: string): Promise<NotifCategory[]> {
   const off = (await getDoc(prefsRef(uid))).data()?.off
   return Array.isArray(off) ? (off as unknown[]).filter((x): x is NotifCategory => MUTABLE.includes(x as NotifCategory)) : []
+}
+/** True when this person switched that kind off. A failed read counts as "not muted" (the notice is only an in-site convenience). */
+export async function isMuted(uid: string, c: NotifCategory): Promise<boolean> {
+  try { return (await loadMuted(uid)).includes(c) } catch { return false }
 }
 export async function saveMuted(uid: string, off: NotifCategory[]): Promise<void> {
   await setDoc(prefsRef(uid), { off: off.filter((x) => MUTABLE.includes(x)) })
