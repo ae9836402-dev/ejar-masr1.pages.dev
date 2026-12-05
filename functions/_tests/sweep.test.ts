@@ -160,3 +160,27 @@ describe('POST /api/sweep: free-plan limits (Cloudflare allows ~50 outbound requ
     expect(w.db.list('leases').every((l) => l.data.status === 'ended')).toBe(true)
   })
 })
+
+describe('POST /api/sweep: ads about to end', () => {
+  const inDays = (n: number) => new Date(Date.now() + n * 86400000)
+  const exp = () => notes(OWNER).filter((n) => n.id.startsWith('exp_'))
+  it('tells the owner once that an ad ends within 3 days, and marks the ad so the next run stays quiet', async () => {
+    base(); seedUnit(w.db, { expiresAt: inDays(2) })
+    const r = await sweep()
+    expect(r.json).toMatchObject({ ok: true, expiryNotices: 1 })
+    expect(exp()).toHaveLength(1); expect(exp()[0].data).toMatchObject({ unitId: UNIT, read: false })
+    expect(w.db.get(`units/${UNIT}`)?.expiryNoticeFor).toBeInstanceOf(Date)
+    expect((await sweep()).json).toMatchObject({ expiryNotices: 0 }); expect(exp()).toHaveLength(1)
+  })
+  it('ignores ads that end later, already ended, never end, are hidden or are not active', async () => {
+    base()
+    seedUnit(w.db, { id: 'late000001', expiresAt: inDays(10) }); seedUnit(w.db, { id: 'past000001', expiresAt: inDays(-1) }); seedUnit(w.db, { id: 'none000001', expiresAt: null })
+    seedUnit(w.db, { id: 'hide000001', expiresAt: inDays(1), hiddenByAdmin: true }); seedUnit(w.db, { id: 'rent000001', expiresAt: inDays(1), status: 'rented' })
+    expect((await sweep()).json).toMatchObject({ expiryNotices: 0 }); expect(exp()).toHaveLength(0)
+  })
+  it('notifies again when an admin moves the end date and it comes close again', async () => {
+    base(); seedUnit(w.db, { expiresAt: inDays(2) }); await sweep()
+    w.db.seed(`units/${UNIT}`, { expiresAt: inDays(1) })
+    expect((await sweep()).json).toMatchObject({ expiryNotices: 1 })
+  })
+})

@@ -80,6 +80,13 @@ export class FakeFirestore {
       .filter(([p]) => p.startsWith(`${coll}/`) && !p.slice(coll.length + 1).includes('/'))
       .filter(([, f]) => filters.every((flt) => {
         const { field, op, value } = flt.fieldFilter
+        if (op === 'GREATER_THAN' || op === 'LESS_THAN_OR_EQUAL') {
+          // Firestore range filters skip missing and null values.
+          const num = (v: unknown): number | string | null => (v instanceof Date ? v.getTime() : typeof v === 'number' || typeof v === 'string' ? v : null)
+          const a = num(decodeFields({ x: f[field.fieldPath] ?? { nullValue: null } }).x), b = num(decodeFields({ x: value }).x)
+          if (a === null || b === null) return false
+          return op === 'GREATER_THAN' ? a > b : a <= b
+        }
         if (op !== 'EQUAL') throw new Error(`fake firestore: unsupported op ${op}`)
         return JSON.stringify(f[field.fieldPath] ?? { nullValue: null }) === JSON.stringify(value)
       }))

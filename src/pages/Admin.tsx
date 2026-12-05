@@ -8,7 +8,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useSettings } from '../contexts/SettingsContext'
 import { useToast } from '../contexts/ToastContext'
 import { apiPost } from '../lib/api'
-import { logAudit, notifyUser } from '../lib/audit'
+import { logAudit, notifyUsers, type AdminNoticeItem } from '../lib/audit'
 import { db } from '../lib/firebase'
 import { addDays, fmtDate, fmtNum } from '../lib/format'
 import { usePageMeta } from '../lib/seo'
@@ -100,19 +100,25 @@ function SettingsTab() {
   /** Re-computes expiry for ads still on the default duration. Processes at most 200 ads per run to protect the daily write quota. */
   async function applyDuration(days: number) {
     const snap = await getDocs(query(collection(db, 'units'), where('durationMode', '==', 'default'), limit(200)))
+    const owners = new Map<string, AdminNoticeItem>()
     for (let i = 0; i < snap.docs.length; i += 100) {
       const b = writeBatch(db)
       for (const d of snap.docs.slice(i, i + 100)) {
         const created = ts(d.data().createdAt) ?? new Date()
         const exp = days > 0 ? Timestamp.fromDate(addDays(created, days)) : null
         b.update(doc(db, 'units', d.id), { expiresAt: exp })
-        const nref = doc(collection(db, 'users', String(d.data().ownerId), 'notifications'))
-        b.set(nref, { type: 'duration', title: 'تغيّرت مدة إعلانك', body: exp ? `${d.data().title}: الإعلان ساري حتى ${fmtDate(exp.toDate())}` : `${d.data().title}: الإعلان بقى بدون تاريخ انتهاء`, unitId: d.id, read: false, createdAt: Timestamp.now() })
+        // One notice per owner (not per ad), sent from the server after the ads are saved so it reaches the phone too.
+        const ownerId = String(d.data().ownerId)
+        const cur = owners.get(ownerId)
+        if (cur) cur.count = (cur.count ?? 1) + 1
+        else owners.set(ownerId, { uid: ownerId, unitId: d.id, title: String(d.data().title ?? ''), until: exp ? fmtDate(exp.toDate()) : '', count: 1 })
       }
       await b.commit()
     }
+    const noticesOk = await notifyUsers('duration-bulk', [...owners.values()])
     await logAudit('duration.applyAll', 'units', 'default', { days, affected: snap.size })
     toast.ok(`${fmtNum(snap.size)} إعلان اتحدّث${snap.size === 200 ? ' (أول ٢٠٠ — كرر العملية للباقي)' : ''}`)
+    if (!noticesOk) toast.err('الإعلانات اتحدّثت، لكن بعض الإشعارات للمعلنين ماوصلتش.')
   }
 
   const n = (k: 'minImages' | 'maxImages' | 'defaultAdDays' | 'dailyRevealLimit', label: string) => (
@@ -150,13 +156,15 @@ function UnitsTab() {
     try {
       await updateDoc(doc(db, 'units', u.id), data)
       await logAudit(action, 'unit', u.id, data)
+      const kind = ({ 'unit.hide': 'unit-hidden', 'unit.unhide': 'unit-unhidden', 'unit.remove': 'unit-removed' } as const)[action as 'unit.hide']
+      if (kind) void notifyUsers(kind, [{ uid: u.ownerId, unitId: u.id, title: u.title }])
       setUnits((p) => p?.map((x) => (x.id === u.id ? mapUnit(u.id, { ...unitRaw(x), ...data }) : x)) ?? null)
     } catch { toast.err(ar.errors.generic) }
   }
   async function setDuration(u: Unit, value: string) {
     const exp = value ? Timestamp.fromDate(new Date(`${value}T23:59:59`)) : null
     await patch(u, { expiresAt: exp, durationMode: 'custom' }, 'unit.duration')
-    await notifyUser(u.ownerId, 'تغيّرت مدة إعلانك', exp ? `${u.title}: الإعلان ساري حتى ${fmtDate(exp.toDate())}` : `${u.title}: الإعلان بقى بدون تاريخ انتهاء`, u.id).catch(() => undefined)
+    await notifyUsers('duration', [{ uid: u.ownerId, unitId: u.id, title: u.title, until: exp ? fmtDate(exp.toDate()) : '' }])
   }
 
   return (
@@ -223,6 +231,7 @@ function UsersTab() {
         for (let i = 0; i < s.docs.length; i += 100) { const b = writeBatch(db); s.docs.slice(i, i + 100).forEach((d) => b.update(d.ref, { ownerVerified: data.verified === true && !u.badgeHidden })); await b.commit() }
       }
       await logAudit(action, 'user', u.uid, data)
+      if (action === 'user.ban' || action === 'user.unban') void notifyUsers(action === 'user.ban' ? 'user-banned' : 'user-unbanned', [{ uid: u.uid }])
       setUsers((p) => p?.map((x) => (x.uid === u.uid ? { ...x, ...data } : x)) ?? null)
     } catch { toast.err(ar.errors.generic) }
   }
@@ -287,8 +296,8 @@ function ReportsTab() {
     try {
       const u = await getUnit(r.unitId)
       if (!u) { toast.err(ar.errors.notFound); return }
-      if (kind === 'ban') { await updateDoc(doc(db, 'users', u.ownerId), { banned: true }); await logAudit('user.ban', 'user', u.ownerId, { via: 'report', reportId: r.id }) }
-      else { await updateDoc(doc(db, 'units', u.id), { status: kind === 'hide' ? 'hidden' : 'removed', hiddenByAdmin: true }); await logAudit(`unit.${kind}`, 'unit', u.id, { via: 'report', reportId: r.id }) }
+      if (kind === 'ban') { await updateDoc(doc(db, 'users', u.ownerId), { banned: true }); await logAudit('user.ban', 'user', u.ownerId, { via: 'report', reportId: r.id }); void notifyUsers('user-banned', [{ uid: u.ownerId }]) }
+      else { await updateDoc(doc(db, 'units', u.id), { status: kind === 'hide' ? 'hidden' : 'removed', hiddenByAdmin: true }); await logAudit(`unit.${kind}`, 'unit', u.id, { via: 'report', reportId: r.id }); void notifyUsers(kind === 'hide' ? 'unit-hidden' : 'unit-removed', [{ uid: u.ownerId, unitId: u.id, title: u.title }]) }
       await setStatus(r, 'done')
     } catch { toast.err(ar.errors.generic) }
   }

@@ -133,6 +133,23 @@ describe('favorites and notifications', () => {
     await assertFails(setDoc(doc(as('tenant'), 'users/tenant/notifications/n2'), { type: 'payment', text: 'Your rent was refunded', read: false }))
     await assertFails(setDoc(doc(as('stranger'), 'users/tenant/notifications/n3'), { type: 'saved-search', read: false }))
   })
+  it('a member may create "favorite" notices for themselves (price drop, rented, deleted), nothing else, and never for somebody else', async () => {
+    await assertSucceeds(setDoc(doc(as('tenant'), 'users/tenant/notifications/fav_price_u1_4000'), { type: 'favorite', title: 'x', body: 'y', read: false }))
+    await assertFails(setDoc(doc(as('tenant'), 'users/tenant/notifications/fav_price_u1_4000'), { type: 'favorite', title: 'changed', body: 'y', read: false })) // the second write is an overwrite: refused, so nothing duplicates
+    await assertFails(setDoc(doc(as('stranger'), 'users/tenant/notifications/fav_x'), { type: 'favorite', title: 'x', read: false }))
+    await assertFails(setDoc(doc(as('tenant'), 'users/tenant/notifications/n4'), { type: 'system', title: 'x', read: false }))
+  })
+  it('notification preferences: own document only, only the four optional kinds', async () => {
+    const ref = (as_: ReturnType<typeof as>, uid = 'tenant') => doc(as_, `users/${uid}/prefs/notifications`)
+    await assertSucceeds(setDoc(ref(as('tenant')), { off: ['ads', 'search'] }))
+    await assertSucceeds(getDoc(ref(as('tenant'))))
+    await assertFails(getDoc(ref(as('stranger'), 'tenant')))
+    await assertFails(setDoc(ref(as('stranger'), 'tenant'), { off: [] }))
+    await assertFails(setDoc(ref(as('tenant')), { off: ['rentals'] })) // money and contracts can not be silenced
+    await assertFails(setDoc(ref(as('tenant')), { off: ['ads'], extra: 1 }))
+    await assertFails(setDoc(doc(as('tenant'), 'users/tenant/prefs/other'), { off: [] }))
+    await assertFails(setDoc(ref(as('banned'), 'banned'), { off: [] }))
+  })
 })
 
 describe('audit log and privilege escalation', () => {

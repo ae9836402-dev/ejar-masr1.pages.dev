@@ -110,7 +110,7 @@ export type SortKey = 'newest' | 'priceAsc' | 'priceDesc'
 
 export interface AppNotification {
   id: string
-  type: 'duration' | 'saved-search' | 'report' | 'system'
+  type: 'duration' | 'saved-search' | 'favorite' | 'report' | 'system'
   title: string
   body: string
   unitId: string | null

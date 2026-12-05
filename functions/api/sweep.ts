@@ -21,6 +21,7 @@ const BUDGET = 42
  *  1. ends leases whose agreed period is over and re-lists their unit
  *  2. asks tenants "did you receive the unit?" daily until they answer (money stays held until they do)
  *  3. reminds tenants about upcoming / due / overdue installments (in-app + email), using the days the owner chose
+ *  4. tells owners their ad ends within 3 days (in-app + phone)
  */
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   try {
@@ -35,7 +36,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     // With phone notifications on, an item that notifies people can cost up to ~14 more outbound requests (a lookup + one per device, for two people), so each run stops earlier.
     const reserve = pushEnabled(env) ? 14 : 0
     takePushCost() // forget pushes other requests made on this server: only this run's count against this run's budget
-    const stats = { ended: 0, moveInReminders: 0, installmentReminders: 0, emails: 0 }
+    const stats = { ended: 0, moveInReminders: 0, installmentReminders: 0, expiryNotices: 0, emails: 0 }
     let more = false
     const emails = new Map<string, string>()
     const emailOf = async (uid: string): Promise<string> => {
@@ -95,6 +96,28 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
           stats.installmentReminders++
         }
         if (more) break
+      }
+    }
+    // Ads that end within 3 days: tell the owner once per expiry date (the marker `expiryNoticeFor` on the ad stops repeats; an admin extending the date makes a new notice possible).
+    // Only `expiresAt` is filtered, so no composite index is needed; status and the marker are checked here.
+    if (!more && used + 3 + reserve <= BUDGET) {
+      const nowD = new Date()
+      const soon = await runQuery(env, { collection: 'units', where: [{ field: 'expiresAt', op: 'GREATER_THAN', value: nowD }, { field: 'expiresAt', op: 'LESS_THAN_OR_EQUAL', value: new Date(nowD.getTime() + 3 * 86400000) }], orderBy: { field: 'expiresAt', dir: 'ASCENDING' }, limit: 100 }); used++
+      for (const u of soon) {
+        const exp = u.data.expiresAt
+        const ownerId = String(u.data.ownerId ?? '')
+        if (!(exp instanceof Date) || !ownerId || u.data.status !== 'active' || u.data.hiddenByAdmin === true) continue
+        const mark = exp.toISOString()
+        if (u.data.expiryNoticeFor === mark) continue
+        if (used + 3 + reserve > BUDGET) { more = true; break }
+        const days = Math.max(0, Math.ceil((exp.getTime() - nowD.getTime()) / 86400000))
+        const title = String(u.data.title ?? '').slice(0, 60)
+        const when = days <= 1 ? 'خلال يوم' : `بعد ${days} أيام`
+        await commit(env, [
+          notifyWrite(ownerId, `exp_${u.id}_${mark.slice(0, 10)}`, `إعلانك هينتهي ${when}`, `إعلان "${title}" هينتهي ${when} وبعدها بيتخفى من البحث. لو عايز تمدّده كلّم الإدارة.`, u.id),
+          { kind: 'upsert', path: `units/${u.id}`, data: { expiryNoticeFor: mark } },
+        ])
+        used += 1 + takePushCost(); stats.expiryNotices++
       }
     }
     // The query windows are capped (500). If one is full, some leases may never be seen: say so loudly instead of silently ignoring them.

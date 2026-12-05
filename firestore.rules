@@ -89,10 +89,18 @@ service cloud.firestore {
           && request.resource.data.account is string && request.resource.data.account.size() >= 6 && request.resource.data.account.size() <= 40;
         allow delete: if signedIn() && request.auth.uid == uid;
       }
+      // Which optional kinds of notification this person switched off (the server reads it before sending a phone notification). Contracts, money and admin notices cannot be listed.
+      match /prefs/{id} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if isActiveUser() && request.auth.uid == uid && id == 'notifications'
+          && request.resource.data.keys().hasOnly(['off'])
+          && request.resource.data.off is list && request.resource.data.off.size() <= 4
+          && request.resource.data.off.hasOnly(['ads', 'favorites', 'search', 'invites']);
+      }
       match /notifications/{id} {
         allow read, delete: if signedIn() && request.auth.uid == uid;
         allow update: if signedIn() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
-        allow create: if isAdmin() || (isActiveUser() && request.auth.uid == uid && request.resource.data.type == 'saved-search');
+        allow create: if isAdmin() || (isActiveUser() && request.auth.uid == uid && request.resource.data.type in ['saved-search', 'favorite']);
       }
     }
 

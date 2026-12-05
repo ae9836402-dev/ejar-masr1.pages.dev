@@ -231,3 +231,46 @@ describe('the daily job (POST /api/sweep) and phone notifications', () => {
     expect(delivered).toHaveLength(0)
   })
 })
+
+describe('what the person chose not to receive', () => {
+  const prefs = `users/${OWNER}/prefs/notifications`
+  const subscribed = async (uid: string) => { const p = phone(); await subscribe(uid, p); delivered = []; return p }
+
+  it('does not buzz the phone for a kind that was switched off, but the notice is still saved in the inbox', async () => {
+    setup(); await subscribed(OWNER); w.db.seed(prefs, { off: ['ads'] })
+    await commit(w.env, [notifyWrite(OWNER, 'exp_unit0001_2027-03-12', 'إعلانك هينتهي خلال يوم', 'x', 'unit0001')])
+    expect(delivered).toHaveLength(0)
+    expect(w.db.get(`users/${OWNER}/notifications/exp_unit0001_2027-03-12`)).toBeDefined()
+  })
+  it('still buzzes for that kind when it was not switched off, and when only another kind was', async () => {
+    setup(); const p = await subscribed(OWNER)
+    await commit(w.env, [notifyWrite(OWNER, 'exp_unit0001_2027-03-12', 'إعلانك هينتهي خلال يوم', 'x', 'unit0001')])
+    expect(delivered).toHaveLength(1); expect(decryptPush(delivered[0].body, p).url).toBe('/dashboard')
+    w.db.seed(prefs, { off: ['invites'] }); delivered = []
+    await commit(w.env, [notifyWrite(OWNER, 'exp_unit0002_2027-03-12', 'إعلانك هينتهي خلال يوم', 'x', 'unit0002')])
+    expect(delivered).toHaveLength(1)
+  })
+  it('never silences contracts, money or admin notices, even if the preference lists them', async () => {
+    setup(); await subscribed(OWNER); w.db.seed(prefs, { off: ['ads', 'favorites', 'search', 'invites', 'rentals', 'account'] })
+    await commit(w.env, [notifyWrite(OWNER, 'pay_1_t', 'وصلتك دفعة', 'x', null)]); expect(delivered).toHaveLength(1)
+    delivered = []
+    await commit(w.env, [notifyWrite(OWNER, 'adm_unit-hidden_unit0001_5', 'اتخفى إعلانك', 'x', 'unit0001')]); expect(delivered).toHaveLength(1)
+  })
+  it('reads the preference only for kinds that can be switched off (money notices cost no extra request)', async () => {
+    setup(); await subscribed(OWNER)
+    const reads = () => w.db.counters.reads
+    const before = reads()
+    await commit(w.env, [notifyWrite(OWNER, 'lease_1_req', 'طلب جديد', 'x', null)])
+    const money = reads() - before
+    const mid = reads()
+    await commit(w.env, [notifyWrite(OWNER, 'exp_unit0003_2027-03-12', 'x', 'x', 'unit0003')])
+    expect(reads() - mid).toBeGreaterThan(money)
+  })
+  it('opens the page a notification is about: reminders to rentals, ad notices to the dashboard, a favourite to its ad', () => {
+    expect(urlForNotification('mov_5_2027-03-10')).toBe('/rentals'); expect(urlForNotification('rem_p1_3')).toBe('/rentals')
+    expect(urlForNotification('exp_u1_2027-03-12')).toBe('/dashboard'); expect(urlForNotification('adm_unit-hidden_u1_9')).toBe('/dashboard'); expect(urlForNotification('adm_duration_u1_9')).toBe('/dashboard')
+    expect(urlForNotification('adm_user-banned_u1_9')).toBe('/account')
+    expect(urlForNotification('fav_price_unit0001_4000', 'unit0001')).toBe('/unit/unit0001')
+    expect(urlForNotification('fav_price_x_1', '../evil')).toBe('/account?tab=notifications')
+  })
+})

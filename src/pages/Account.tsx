@@ -1,20 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Timestamp, collection, deleteDoc, doc, getDocs, limit, orderBy, query, updateDoc } from 'firebase/firestore'
+import { Link, Navigate } from 'react-router-dom'
+import { collection, deleteDoc, doc, getDocs, updateDoc } from 'firebase/firestore'
 import { ar } from '../i18n/ar'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import { db } from '../lib/firebase'
-import { fmtDate } from '../lib/format'
 import { usePageMeta } from '../lib/seo'
 import { getUnits } from '../lib/units'
-import type { AccountType, AppNotification, Unit } from '../lib/types'
+import type { AccountType, Unit } from '../lib/types'
 import { UnitCard } from '../components/UnitCard'
 import { Empty, ErrorBox, Field, Spinner } from '../components/ui'
 import { PayoutForm } from '../components/PayoutForm'
 import { IdVerification } from '../components/IdVerification'
 import { rt } from '../i18n/rent'
-import { PushSettings } from '../components/PushSettings'
 
 type Tab = 'favorites' | 'saved' | 'notifications' | 'profile' | 'identity' | 'payout'
 const TABS: Tab[] = ['favorites', 'saved', 'notifications', 'profile', 'identity', 'payout']
@@ -29,7 +27,6 @@ export default function Account() {
   const [tab, setTab] = useState<Tab>(initialTab)
   const [favUnits, setFavUnits] = useState<Unit[] | null>(null)
   const [saved, setSaved] = useState<Saved[] | null>(null)
-  const [notifs, setNotifs] = useState<AppNotification[] | null>(null)
   const [err, setErr] = useState<unknown>(null)
   const [name, setName] = useState(profile?.displayName ?? '')
   const [type, setType] = useState<AccountType>(profile?.accountType ?? 'owner')
@@ -42,13 +39,6 @@ export default function Account() {
       if (tab === 'saved') {
         const s = await getDocs(collection(db, 'users', user.uid, 'savedSearches'))
         setSaved(s.docs.map((d) => ({ id: d.id, query: String(d.data().query ?? '') })))
-      }
-      if (tab === 'notifications') {
-        const s = await getDocs(query(collection(db, 'users', user.uid, 'notifications'), orderBy('createdAt', 'desc'), limit(50)))
-        setNotifs(s.docs.map((d) => {
-          const x = d.data()
-          return { id: d.id, type: x.type, title: String(x.title ?? ''), body: String(x.body ?? ''), unitId: x.unitId ?? null, read: !!x.read, createdAt: x.createdAt instanceof Timestamp ? x.createdAt.toDate() : null }
-        }))
       }
     } catch (e) { setErr(e) }
   }, [tab, user, favorites])
@@ -64,6 +54,8 @@ export default function Account() {
       toast.ok(ar.account.profileSaved)
     } catch { toast.err(ar.errors.generic) }
   }
+
+  if (tab === 'notifications') return <Navigate to="/notifications" replace /> // the inbox has its own page now (phone notifications and preferences live there too)
 
   const tabs: [Tab, string][] = [['favorites', ar.account.favorites], ['saved', ar.account.saved], ['notifications', ar.account.notifications], ['profile', ar.account.profile], ['identity', 'توثيق الهوية'], ['payout', rt.payoutTab]]
 
@@ -88,22 +80,6 @@ export default function Account() {
                     <Link className="text-nile underline" to={`/search?${s.query}`}>{ar.account.open}</Link>
                     <code className="truncate text-xs text-mute" dir="ltr">{s.query || '(all)'}</code>
                     <button type="button" className="text-danger underline" onClick={() => { deleteDoc(doc(db, 'users', user!.uid, 'savedSearches', s.id)).then(() => setSaved((p) => p?.filter((x) => x.id !== s.id) ?? null)).catch(() => toast.err(ar.errors.generic)) }}>{ar.common.delete}</button>
-                  </li>
-                ))}
-              </ul>
-            ))}
-            {tab === 'notifications' && <PushSettings />}
-            {tab === 'notifications' && (notifs === null ? <Spinner /> : notifs.length === 0 ? <Empty title={ar.account.notifEmpty} /> : (
-              <ul className="space-y-3">
-                {notifs.map((n) => (
-                  <li key={n.id} className={`panel p-4 ${n.read ? 'opacity-70' : 'border-nile'}`}>
-                    <p className="font-medium">{n.title}</p>
-                    <p className="text-mute">{n.body}</p>
-                    <p className="mt-1 flex gap-3 text-xs text-mute">
-                      <span>{fmtDate(n.createdAt)}</span>
-                      {n.unitId && <Link className="text-nile underline" to={`/unit/${n.unitId}`}>{ar.common.search}</Link>}
-                      {!n.read && <button type="button" className="underline" onClick={() => { updateDoc(doc(db, 'users', user!.uid, 'notifications', n.id), { read: true }).then(() => setNotifs((p) => p?.map((x) => (x.id === n.id ? { ...x, read: true } : x)) ?? null)).catch(() => toast.err(ar.errors.generic)) }}>{ar.account.markRead}</button>}
-                    </p>
                   </li>
                 ))}
               </ul>

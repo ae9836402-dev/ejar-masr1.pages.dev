@@ -4,6 +4,7 @@ import { ar } from '../i18n/ar'
 import { rt } from '../i18n/rent'
 import { useAuth } from '../contexts/AuthContext'
 import { ThemeToggle } from './ThemeToggle'
+import { NotificationBell } from './NotificationBell'
 import { ConfigNotice } from './ui'
 import { useCompareIds } from '../lib/compare'
 import { usePolicy } from '../lib/rentals'
@@ -39,6 +40,7 @@ export function Layout() {
           </nav>
           <div className="ms-auto flex items-center gap-2">
             {!royal && <ThemeToggle />}
+            {user && <NotificationBell />}
             <Link to="/dashboard/new" className="btn-primary hidden sm:inline-flex">{ar.nav.add}</Link>
             {user ? (
               <div className="hidden items-center gap-1 md:flex">

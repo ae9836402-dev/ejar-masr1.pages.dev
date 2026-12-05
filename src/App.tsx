@@ -13,6 +13,7 @@ const Search = lazy(() => import('./pages/Search'))
 const UnitDetail = lazy(() => import('./pages/UnitDetail'))
 const Auth = lazy(() => import('./pages/Auth'))
 const Account = lazy(() => import('./pages/Account'))
+const Notifications = lazy(() => import('./pages/Notifications'))
 const MyData = lazy(() => import('./pages/MyData'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const UnitForm = lazy(() => import('./pages/UnitForm'))
@@ -54,6 +55,7 @@ export default function App() {
             <Route path="rent/:gov" element={<Landing />} />
             <Route path="rent/:gov/:type" element={<Landing />} />
             <Route path="account" element={<RequireAuth><Account /></RequireAuth>} />
+            <Route path="notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
             <Route path="me" element={<RequireAuth><MyData /></RequireAuth>} />
             <Route path="dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
             <Route path="dashboard/new" element={<RequireAuth><UnitForm /></RequireAuth>} />

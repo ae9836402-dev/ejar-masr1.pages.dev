@@ -9,6 +9,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
     'Disallow: /admin',
     'Disallow: /dashboard',
     'Disallow: /account',
+    'Disallow: /me$', // the member's own data page (needs sign-in; also noindex in the page)
+    'Disallow: /notifications',
     'Disallow: /rentals',
     'Disallow: /login',
     'Disallow: /api/',

@@ -7,7 +7,8 @@
  */
 import type { Env } from './env'
 import { siteUrl } from './env'
-import { commit, runQuery, type Write } from './firestore'
+import { commit, getDocument, runQuery, type Write } from './firestore'
+import { categoryOf, isMutable } from './notifCategory'
 import { sendWebPush } from './webpush'
 
 /** Devices per person (a phone, a tablet, a laptop, ...). The oldest is dropped when a sixth subscribes. */
@@ -38,12 +39,22 @@ export interface PushMessage { title: string; body: string; url: string; tag: st
 const clip = (v: unknown, n: number): string => (typeof v === 'string' ? v.slice(0, n) : '')
 
 /** Where tapping a notification opens, by the kind of notification (its id starts with the kind). Always an address on this site. */
-export function urlForNotification(key: string): string {
+export function urlForNotification(key: string, unitId?: string | null): string {
   if (/^ref_[^_]+_(join|won|gift)$/.test(key)) return '/invite'
-  if (/^(lease|pay|dep|ref)_/.test(key)) return '/rentals'
+  if (/^(lease|pay|dep|ref|mov|rem)_/.test(key)) return '/rentals'
   if (key.startsWith('promo_')) return '/plans'
   if (key.startsWith('idv_')) return '/account?tab=identity'
+  if (key.startsWith('exp_') || key.startsWith('adm_unit') || key.startsWith('adm_duration')) return '/dashboard'
+  if (key.startsWith('adm_user')) return '/account'
+  if (key.startsWith('fav_') && typeof unitId === 'string' && /^[A-Za-z0-9_-]{6,64}$/.test(unitId)) return `/unit/${unitId}`
   return '/account?tab=notifications'
+}
+
+/** Kinds this person switched off (users/{uid}/prefs/notifications.off). Read only for notifications that may be muted, so money and contract notices cost nothing extra. */
+export async function mutedCategories(env: Env, uid: string): Promise<string[]> {
+  cost += 1
+  const d = await getDocument(env, `users/${uid}/prefs/notifications`).catch(() => null)
+  return Array.isArray(d?.data.off) ? (d!.data.off as unknown[]).filter((x): x is string => typeof x === 'string') : []
 }
 
 export interface PushOutcome { devices: number; sent: number }
@@ -76,7 +87,13 @@ export async function pushForWrites(env: Env, writes: Write[]): Promise<void> {
       if (seen.has(uid)) continue // two notices in one action must not buzz the phone twice
       if (seen.size >= MAX_USERS_PER_COMMIT) break
       seen.add(uid)
-      jobs.push(pushToUser(env, uid, { title: clip(w.data.title, 80), body: clip(w.data.body, 200), url: urlForNotification(key), tag: key.slice(0, 80) }))
+      const type = typeof w.data.type === 'string' ? w.data.type : ''
+      const unitId = typeof w.data.unitId === 'string' ? w.data.unitId : null
+      const msg: PushMessage = { title: clip(w.data.title, 80), body: clip(w.data.body, 200), url: urlForNotification(key, unitId), tag: key.slice(0, 80) }
+      jobs.push((async () => {
+        if (isMutable(key, type) && (await mutedCategories(env, uid)).includes(categoryOf(key, type))) return // the person turned this kind off: it stays in their inbox but never buzzes the phone
+        await pushToUser(env, uid, msg)
+      })())
     }
     await Promise.all(jobs.map((j) => j.catch((e) => console.error('push failed', e))))
   } catch (e) { console.error('push failed', e) }

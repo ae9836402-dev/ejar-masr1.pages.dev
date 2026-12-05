@@ -128,7 +128,7 @@ export default function MyData() {
         <Stat label="عقودي (كمالك)" value={ok(asOwner) ? fmtNum(myLeasesO.length) : '…'} sub={ok(asOwner) ? `${fmtNum(myLeasesO.filter((l) => l.status === 'requested').length)} طلب جديد` : undefined} to="/dashboard" />
         <Stat label="المفضلة" value={fmtNum(favorites.size)} to="/account?tab=favorites" />
         <Stat label="عمليات بحث محفوظة" value={ok(saved) ? fmtNum(saved) : '…'} to="/account?tab=saved" />
-        <Stat label="إشعارات جديدة" value={unread !== null ? fmtNum(unread) : '…'} to="/account?tab=notifications" />
+        <Stat label="إشعارات جديدة" value={unread !== null ? fmtNum(unread) : '…'} to="/notifications" />
         <Stat label="طلبات الترويج" value={ok(promo) ? fmtNum(promo.length) : '…'} to="/plans" />
         <Stat label="الدعوات" value={ok(ref) ? fmtNum(ref.invited) : '…'} sub={ok(ref) ? `${fmtNum(ref.credits)} تمييز متاح` : undefined} to="/invite" />
       </div>
@@ -203,7 +203,7 @@ export default function MyData() {
         )}
       </Section>
 
-      <Section id="sec-notifs" title="آخر الإشعارات" link={{ to: '/account?tab=notifications', label: 'كل الإشعارات' }}>
+      <Section id="sec-notifs" title="آخر الإشعارات" link={{ to: '/notifications', label: 'كل الإشعارات' }}>
         {notifs === 'err' ? <Failed /> : notifs === null ? <Spinner /> : notifs.length === 0 ? <p className="text-sm text-mute">مفيش إشعارات.</p> : (
           <ul className="divide-y divide-line text-sm">
             {notifs.slice(0, 5).map((n) => (

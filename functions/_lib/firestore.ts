@@ -54,7 +54,7 @@ export async function listIds(env: Env, collectionPath: string, limit = 200): Pr
 
 export interface QueryOpts {
   collection: string
-  where?: { field: string; op: 'EQUAL'; value: unknown }[]
+  where?: { field: string; op: 'EQUAL' | 'GREATER_THAN' | 'LESS_THAN_OR_EQUAL'; value: unknown }[]
   orderBy?: { field: string; dir: 'ASCENDING' | 'DESCENDING' }
   limit?: number
   /** Continue after this position: the value of the orderBy field and the document id (needs `orderBy`). */
