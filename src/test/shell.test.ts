@@ -7,6 +7,13 @@ describe('document shell', () => {
   it('applies the stored theme before paint (no flash)', () => { expect(html).toContain("classList.add('dark')") })
 })
 
+describe('layout stability', () => {
+  const css = readFileSync('src/index.css', 'utf8')
+  it('reserves the scrollbar\'s space, so the header does not jump sideways between short and long pages', () => {
+    expect(css).toMatch(/html\s*\{[^}]*scrollbar-gutter:\s*stable/)
+  })
+})
+
 describe('i18n dictionary', () => {
   const strings: string[] = []
   const walk = (o: unknown) => {

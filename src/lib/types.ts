@@ -105,6 +105,10 @@ export interface SearchFilters {
   student?: boolean
   audience?: Audience
   ownerType?: AccountType
+  /** Only ads that show the "verified" badge (admin-verified owner, or an owner whose paid plan is running). */
+  verified?: boolean
+  /** `none` = the deposit is agreed outside the site; `held` = it is held on the site (either mode). */
+  deposit?: 'none' | 'held'
 }
 export type SortKey = 'newest' | 'priceAsc' | 'priceDesc'
 

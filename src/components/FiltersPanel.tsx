@@ -1,5 +1,8 @@
+import { useEffect, useState } from 'react'
 import { ar } from '../i18n/ar'
+import { fmtNum } from '../lib/format'
 import { useSettings } from '../contexts/SettingsContext'
+import { categoryFilterCount } from '../lib/units'
 import type { SearchFilters } from '../lib/types'
 import { Field } from './ui'
 import { LocationSelect } from './LocationSelect'
@@ -21,13 +24,6 @@ export function FiltersPanel({ filters: f, onChange, onReset }: Props) {
             {settings.unitTypes.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
         </Field>
-        <Field label={ar.search.rent}>
-          <select className="field" value={f.rentType ?? ''} onChange={(e) => set({ rentType: (e.target.value || undefined) as SearchFilters['rentType'] })}>
-            <option value="">{ar.home.anyRent}</option>
-            <option value="monthly">{ar.search.monthly}</option>
-            <option value="daily">{ar.search.daily}</option>
-          </select>
-        </Field>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label={ar.search.priceMin}><input className="field" type="number" min={0} inputMode="numeric" value={f.priceMin ?? ''} onChange={(e) => set({ priceMin: numOrUndef(e.target.value) })} /></Field>
@@ -43,23 +39,7 @@ export function FiltersPanel({ filters: f, onChange, onReset }: Props) {
           </select>
         </Field>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label={ar.search.audience}>
-          <select className="field" value={f.audience ?? ''} onChange={(e) => set({ audience: (e.target.value || undefined) as SearchFilters['audience'] })}>
-            <option value="">{ar.common.all}</option>
-            <option value="families">{ar.search.audFamilies}</option>
-            <option value="singles">{ar.search.audSingles}</option>
-          </select>
-        </Field>
-        <Field label={ar.search.by}>
-          <select className="field" value={f.ownerType ?? ''} onChange={(e) => set({ ownerType: (e.target.value || undefined) as SearchFilters['ownerType'] })}>
-            <option value="">{ar.common.all}</option>
-            <option value="owner">{ar.search.byOwner}</option>
-            <option value="broker">{ar.search.byBroker}</option>
-          </select>
-        </Field>
-      </div>
-      <label className="flex items-center gap-2"><input type="checkbox" checked={!!f.student} onChange={(e) => set({ student: e.target.checked || undefined })} /> {ar.search.student}</label>
+      <CategorySection f={f} set={set} />
       <fieldset>
         <legend className="label">{ar.search.amenities}</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -73,5 +53,57 @@ export function FiltersPanel({ filters: f, onChange, onReset }: Props) {
       </fieldset>
       <button type="button" className="btn-ghost w-full" onClick={onReset}>{ar.search.reset}</button>
     </form>
+  )
+}
+
+/**
+ * "تصنيف": the filters about WHO is advertising and WHO the unit suits, folded away until needed.
+ * It opens by itself when one of them is active (a shared link, a saved search) so a hidden filter can never silently shape the list.
+ */
+function CategorySection({ f, set }: { f: SearchFilters; set: (patch: Partial<SearchFilters>) => void }) {
+  const active = categoryFilterCount(f)
+  const [open, setOpen] = useState(active > 0)
+  useEffect(() => { if (active > 0) setOpen(true) }, [active])
+  return (
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="rounded-field border border-line">
+      <summary className="flex cursor-pointer items-center justify-between gap-2 px-3 py-2 font-medium">
+        <span>{ar.search.category}</span>
+        {active > 0 && <span className="inline-flex min-w-5 justify-center rounded-full bg-nile-dark px-1.5 text-xs font-semibold text-white dark:text-paper" aria-label={`${fmtNum(active)} فلتر شغّال`}>{fmtNum(active)}</span>}
+      </summary>
+      <div className="space-y-3 border-t border-line p-3">
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={ar.search.by}>
+            <select className="field" value={f.ownerType ?? ''} onChange={(e) => set({ ownerType: (e.target.value || undefined) as SearchFilters['ownerType'] })}>
+              <option value="">{ar.common.all}</option>
+              <option value="owner">{ar.search.byOwner}</option>
+              <option value="broker">{ar.search.byBroker}</option>
+            </select>
+          </Field>
+          <Field label={ar.search.audience}>
+            <select className="field" value={f.audience ?? ''} onChange={(e) => set({ audience: (e.target.value || undefined) as SearchFilters['audience'] })}>
+              <option value="">{ar.common.all}</option>
+              <option value="families">{ar.search.audFamilies}</option>
+              <option value="singles">{ar.search.audSingles}</option>
+            </select>
+          </Field>
+          <Field label={ar.search.rent}>
+            <select className="field" value={f.rentType ?? ''} onChange={(e) => set({ rentType: (e.target.value || undefined) as SearchFilters['rentType'] })}>
+              <option value="">{ar.home.anyRent}</option>
+              <option value="monthly">{ar.search.monthly}</option>
+              <option value="daily">{ar.search.daily}</option>
+            </select>
+          </Field>
+          <Field label={ar.search.depositLabel}>
+            <select className="field" value={f.deposit ?? ''} onChange={(e) => set({ deposit: (e.target.value || undefined) as SearchFilters['deposit'] })}>
+              <option value="">{ar.common.all}</option>
+              <option value="none">{ar.search.depositNone}</option>
+              <option value="held">{ar.search.depositHeld}</option>
+            </select>
+          </Field>
+        </div>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={!!f.verified} onChange={(e) => set({ verified: e.target.checked || undefined })} /> {ar.search.verifiedOnly}</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={!!f.student} onChange={(e) => set({ student: e.target.checked || undefined })} /> {ar.search.student}</label>
+      </div>
+    </details>
   )
 }

@@ -1,3 +1,4 @@
+import { showVerified } from './promo'
 import {
   collection, doc, getDoc, getDocs, limit, orderBy, query, startAfter, where,
   Timestamp, type DocumentData, type DocumentSnapshot, type QueryConstraint, type QueryDocumentSnapshot,
@@ -55,9 +56,16 @@ export function matchesFilters(u: Unit, f: SearchFilters, now: Date = new Date()
   if (f.student && !u.studentHousing) return false
   if (f.audience && f.audience !== 'all' && u.audience !== 'all' && u.audience !== f.audience) return false
   if (f.ownerType && u.ownerType !== f.ownerType) return false
+  if (f.verified && !showVerified(u, now)) return false
+  if (f.deposit === 'none' && u.depositMode !== 'none') return false
+  if (f.deposit === 'held' && u.depositMode === 'none') return false
   if (f.amenities?.length && !f.amenities.every((a) => u.amenities.includes(a))) return false
   return true
 }
+
+/** How many of the "تصنيف" filters (who advertises / who it suits / rent type / deposit) are switched on: shown as a number on the closed section. */
+export const categoryFilterCount = (f: SearchFilters): number =>
+  [f.rentType, f.ownerType, f.verified, f.audience && f.audience !== 'all' ? f.audience : undefined, f.student, f.deposit].filter(Boolean).length
 
 /** Where "load more" continues from: a Firestore snapshot (direct read) or the edge API's opaque token plus the id of the last listing. */
 export type SearchCursor = QueryDocumentSnapshot | { api: string; id: string }
@@ -174,7 +182,7 @@ export const filtersToParams = (f: SearchFilters, sort: SortKey, view: 'list' | 
   const set = (k: string, v: unknown) => { if (v !== undefined && v !== '' && v !== false) p.set(k, String(v)) }
   set('gov', f.governorateId); set('area', f.areaId); set('type', f.typeId); set('rent', f.rentType)
   set('pmin', f.priceMin); set('pmax', f.priceMax); set('rooms', f.roomsMin); set('baths', f.bathroomsMin); set('size', f.areaMin)
-  set('furn', f.furnished); set('student', f.student); set('aud', f.audience); set('by', f.ownerType)
+  set('furn', f.furnished); set('student', f.student); set('aud', f.audience); set('by', f.ownerType); set('ver', f.verified); set('dep', f.deposit)
   if (f.amenities?.length) p.set('am', f.amenities.join(','))
   if (sort !== 'newest') p.set('sort', sort)
   if (view === 'map') p.set('view', 'map')
@@ -192,6 +200,8 @@ export const paramsToFilters = (p: URLSearchParams): { filters: SearchFilters; s
     student: p.get('student') === 'true' ? true : undefined,
     audience: (['all', 'families', 'singles'] as const).find((x) => x === p.get('aud')),
     ownerType: (['owner', 'broker'] as const).find((x) => x === p.get('by')),
+    verified: p.get('ver') === 'true' ? true : undefined,
+    deposit: (['none', 'held'] as const).find((x) => x === p.get('dep')),
     amenities: p.get('am') ? p.get('am')!.split(',').filter(Boolean) : undefined,
   }
   const s = p.get('sort')

@@ -5,6 +5,7 @@ import { rt } from '../i18n/rent'
 import { useAuth } from '../contexts/AuthContext'
 import { ThemeToggle } from './ThemeToggle'
 import { NotificationBell } from './NotificationBell'
+import { UserMenu } from './UserMenu'
 import { ConfigNotice } from './ui'
 import { useCompareIds } from '../lib/compare'
 import { usePolicy } from '../lib/rentals'
@@ -14,7 +15,7 @@ import { ScrollBar } from './ScrollBar'
 import { InstallBanner, InstallButton } from './InstallBanner'
 import { useSettings } from '../contexts/SettingsContext'
 
-const linkCls = ({ isActive }: { isActive: boolean }) => `rounded-field px-3 py-2 hover:bg-line/60 ${isActive ? 'font-semibold text-nile' : ''}`
+const linkCls = ({ isActive }: { isActive: boolean }) => `whitespace-nowrap rounded-field px-3 py-2 hover:bg-line/60 ${isActive ? 'font-semibold text-nile' : ''}`
 
 export function Layout() {
   const policy = usePolicy()
@@ -43,16 +44,7 @@ export function Layout() {
             {user && <NotificationBell />}
             <Link to="/dashboard/new" className="btn-primary hidden sm:inline-flex">{ar.nav.add}</Link>
             {user ? (
-              <div className="hidden items-center gap-1 md:flex">
-                <NavLink to="/me" className={linkCls}>{profile?.displayName ?? 'كل بياناتي'}</NavLink>
-                <NavLink to="/account" className={linkCls}>{ar.nav.account}</NavLink>
-                <NavLink to="/rentals" className={linkCls}>{rt.nav}</NavLink>
-                <NavLink to="/dashboard" className={linkCls}>{ar.nav.dashboard}</NavLink>
-                {isAdmin && <NavLink to="/admin" className={linkCls}>{ar.nav.admin}</NavLink>}
-                <NavLink to="/plans" className={linkCls}>الباقات</NavLink>
-                <NavLink to="/invite" className={linkCls}>ادعو صحابك</NavLink>
-                <button type="button" className="btn-ghost" onClick={() => void signOut()}>{ar.nav.logout}</button>
-              </div>
+              <div className="hidden md:block"><UserMenu /></div>
             ) : (
               <Link to="/login" className="btn-ghost hidden md:inline-flex">{ar.nav.login}</Link>
             )}
@@ -61,19 +53,21 @@ export function Layout() {
         </div>
         {open && (
           <nav id="mobile-nav" className="flex flex-col gap-1 border-t border-line px-4 py-3 md:hidden" aria-label="القائمة">
+            <p className="px-3 pt-1 text-xs text-mute">تصفح</p>
             <NavLink to="/search" className={linkCls} onClick={close}>{ar.nav.search}</NavLink>
-            <NavLink to="/dashboard/new" className={linkCls} onClick={close}>{ar.nav.add}</NavLink>
+            <NavLink to="/compare" className={linkCls} onClick={close}>{ar.nav.compare}{compareCount > 0 && <span className="ms-1.5 inline-flex min-w-5 justify-center rounded-full bg-nile-dark px-1.5 text-xs font-semibold text-white dark:text-paper">{compareCount}</span>}</NavLink>
             <a href="/blog" className={linkCls({ isActive: false })}>{ar.nav.blog}</a>
-            <NavLink to="/compare" className={linkCls} onClick={close}>{ar.nav.compare}{compareCount > 0 && <span className="ms-1.5 inline-flex min-w-5 justify-center rounded-full bg-nile-dark px-1.5 text-xs font-semibold text-white dark:text-paper" aria-label={`${compareCount}`}>{compareCount}</span>}</NavLink>
+            <NavLink to="/dashboard/new" className={linkCls} onClick={close}>{ar.nav.add}</NavLink>
             {user ? (
               <>
+                <p className="px-3 pt-2 text-xs text-mute">{profile?.displayName || ar.nav.account}</p>
                 <NavLink to="/me" className={linkCls} onClick={close}>كل بياناتي</NavLink>
                 <NavLink to="/account" className={linkCls} onClick={close}>{ar.nav.account}</NavLink>
                 <NavLink to="/rentals" className={linkCls} onClick={close}>{rt.nav}</NavLink>
                 <NavLink to="/dashboard" className={linkCls} onClick={close}>{ar.nav.dashboard}</NavLink>
-                {isAdmin && <NavLink to="/admin" className={linkCls} onClick={close}>{ar.nav.admin}</NavLink>}
                 <NavLink to="/plans" className={linkCls} onClick={close}>الباقات</NavLink>
                 <NavLink to="/invite" className={linkCls} onClick={close}>ادعو صحابك</NavLink>
+                {isAdmin && <NavLink to="/admin" className={linkCls} onClick={close}>{ar.nav.admin}</NavLink>}
                 <button type="button" className="rounded-field px-3 py-2 text-start hover:bg-line/60" onClick={() => { close(); void signOut() }}>{ar.nav.logout}</button>
               </>
             ) : (

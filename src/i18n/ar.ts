@@ -53,7 +53,7 @@ export const ar = {
     list: 'قايمة', map: 'خريطة', results: 'نتيجة', noResults: 'مفيش وحدات مطابقة', noResultsHint: 'جرّب توسّع الفلاتر أو تختار محافظة تانية.',
     gov: 'المحافظة', area: 'المركز / القسم', type: 'النوع', rent: 'نوع الإيجار', priceMin: 'أقل سعر', priceMax: 'أعلى سعر', rooms: 'غرف (على الأقل)', baths: 'حمامات (على الأقل)', size: 'مساحة (م²) على الأقل',
     furnished: 'التأثيث', furnishedYes: 'مفروش', furnishedNo: 'فاضي', student: 'سكن طلاب / مشترك فقط', audience: 'مخصص لـ', audFamilies: 'عائلات', audSingles: 'عزاب', audAll: 'الكل',
-    by: 'المعلن', byOwner: 'مالك', byBroker: 'سمسار', amenities: 'المرافق', save: 'احفظ البحث ده', saved: 'اتحفظ البحث. هتوصلك إشعارات بالوحدات الجديدة.', saveLogin: 'سجّل دخولك عشان تحفظ البحث',
+    by: 'المعلن', byOwner: 'مالك', byBroker: 'سمسار', category: 'تصنيف', verifiedOnly: 'معلن موثّق فقط', depositLabel: 'التأمين', depositNone: 'بدون تأمين في الموقع', depositHeld: 'تأمين محجوز في الموقع', unitsShown: 'وحدة', amenities: 'المرافق', save: 'احفظ البحث ده', saved: 'اتحفظ البحث. هتوصلك إشعارات بالوحدات الجديدة.', saveLogin: 'سجّل دخولك عشان تحفظ البحث',
     savedLimit: 'وصلت للحد الأقصى (٥ عمليات بحث محفوظة).', loadingMore: 'جاري تحميل المزيد…', mapNote: 'الخريطة بتعرض الوحدات اللي ليها دبوس على الخريطة بس.', monthly: 'شهري', daily: 'يومي / موسمي',
   },
   unit: {

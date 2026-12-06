@@ -57,7 +57,7 @@ export default function Account() {
 
   if (tab === 'notifications') return <Navigate to="/notifications" replace /> // the inbox has its own page now (phone notifications and preferences live there too)
 
-  const tabs: [Tab, string][] = [['favorites', ar.account.favorites], ['saved', ar.account.saved], ['notifications', ar.account.notifications], ['profile', ar.account.profile], ['identity', 'توثيق الهوية'], ['payout', rt.payoutTab]]
+  const tabs: [Tab, string][] = [['favorites', ar.account.favorites], ['saved', ar.account.saved], ['profile', ar.account.profile], ['identity', 'توثيق الهوية'], ['payout', rt.payoutTab], ['notifications', ar.account.notifications]]
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">

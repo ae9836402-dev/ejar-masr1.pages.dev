@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useSettings } from '../contexts/SettingsContext'
 import { useToast } from '../contexts/ToastContext'
 import { db } from '../lib/firebase'
+import { fmtNum } from '../lib/format'
 import { usePageMeta } from '../lib/seo'
 import { filtersToParams, paramsToFilters, searchUnits, type SearchCursor } from '../lib/units'
 import { isQuotaError } from '../lib/errors'
@@ -83,6 +84,7 @@ export default function Search() {
                 <option value="priceDesc">{ar.search.priceDesc}</option>
               </select>
             </label>
+            {items.length > 0 && <p className="text-sm text-mute">{fmtNum(items.length)}{done ? '' : '+'} {ar.search.unitsShown}</p>}
             <div className="ms-auto inline-flex rounded-field border border-line p-1" role="group">
               {(['list', 'map'] as const).map((v) => (
                 <button key={v} type="button" aria-pressed={view === v} className={`rounded-md px-3 py-1 text-sm ${view === v ? 'bg-nile-dark text-white dark:text-paper' : ''}`} onClick={() => update(filters, sort, v)}>

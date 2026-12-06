@@ -36,7 +36,8 @@
 }
 
 @layer base {
-  html { font-family: var(--f-body), Tahoma, sans-serif; }
+  /* The scrollbar's space is always reserved: without it the whole header jumped ~10px sideways whenever a page was long enough to need a scrollbar (e.g. /account -> /notifications). */
+  html { font-family: var(--f-body), Tahoma, sans-serif; scrollbar-gutter: stable; }
   body { @apply bg-paper text-ink antialiased; line-height: 1.8; }
   h1, h2, h3 { font-family: var(--f-display), Tahoma, sans-serif; line-height: 1.4; }
   :focus-visible { outline: 3px solid rgb(var(--c-nile)); outline-offset: 2px; border-radius: 6px; }
