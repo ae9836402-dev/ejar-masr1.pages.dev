@@ -21,7 +21,7 @@ export function renderStaticPage(key: StaticKey, request: Request, env: Env): Pr
   if (key === 'contact' && ar.contactEmail) paragraphs.push(ar.contactEmail)
   return renderShell(request, env, {
     title: `${p.title} | ${BRAND}`,
-    description: clip(p.body[0] ?? p.title, 160),
+    description: clip(p.body.slice(0, 2).join(' ') || p.title, 160), // two paragraphs: the first alone can be a single short sentence (e.g. the terms page)
     path: `/${key}`,
     bodyHtml: bodyHtml({ h1: p.title, paragraphs }),
     cacheControl: 'public, max-age=300, s-maxage=3600',

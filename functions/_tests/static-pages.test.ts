@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ar } from '../../src/i18n/ar'
 import { BRAND } from '../../src/lib/brand'
 import { onRequestGet as about } from '../about'
@@ -13,8 +13,22 @@ import { onRequestGet as terms } from '../terms'
 import { siteUrl } from '../_lib/env'
 import { escapeHtml } from '../_lib/logic'
 import { call, useWorld } from './harness'
+import { FakeHTMLRewriter } from './htmlRewriter'
+
+vi.mock('../_lib/google', () => import('./fakeGoogle'))
 
 const w = useWorld()
+// Same setup as seo.test.ts: HTMLRewriter only exists in the Cloudflare runtime, so the tests install the project's stand-in (and an in-memory edge cache for the home page).
+beforeEach(() => {
+  const s = new Map<string, { res: Response; until: number }>()
+  vi.stubGlobal('caches', { default: {
+    match: async (r: Request) => { const e = s.get(r.url); return e && e.until > Date.now() ? e.res.clone() : undefined },
+    put: async (r: Request, x: Response) => { s.set(r.url, { res: x, until: Date.now() + Number(/max-age=(\d+)/.exec(x.headers.get('Cache-Control') ?? '')?.[1] ?? 0) * 1000 }) },
+    delete: async (r: Request) => s.delete(r.url),
+  } })
+  vi.stubGlobal('HTMLRewriter', FakeHTMLRewriter)
+})
+afterEach(() => { vi.unstubAllGlobals() })
 const get = (h: Parameters<typeof call>[0], path: string, query = '') => call(h, w.env, { method: 'GET', path, query })
 const head = (html: string, re: RegExp): string => re.exec(html)?.[1] ?? ''
 const title = (html: string) => head(html, /<title>([^<]*)<\/title>/)
