@@ -1,0 +1,97 @@
+# The monitoring host and the monitoring stack itself. The site is serverless, so these cover only the machine that runs this stack.
+groups:
+  - name: monitoring-host
+    rules:
+      - alert: Watchdog
+        expr: vector(1)
+        labels: { severity: none, service: monitoring }
+        annotations:
+          summary: "Watchdog: دايمًا شغّال عشان يثبت إن سلسلة التنبيهات سليمة"
+          description: "بيروح على receiver فاضي. لو اختفى من Alertmanager يبقى Prometheus أو الـ rules واقفين."
+
+      - alert: TargetDown
+        expr: up == 0
+        for: 2m
+        labels: { severity: warning, service: monitoring }
+        annotations:
+          summary: "{{ $labels.job }} مش بيرد على Prometheus"
+          description: "الـ target {{ $labels.instance }} (job {{ $labels.job }}) واقع من أكتر من دقيقتين."
+
+      - alert: HostHighCpu
+        expr: 100 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100 > 85
+        for: 10m
+        labels: { severity: warning, service: monitoring-host }
+        annotations:
+          summary: "CPU جهاز المراقبة {{ $value | printf \"%.0f\" }}%"
+          description: "أكتر من 85% لمدة 10 دقايق. شوف لوحة Containers لمعرفة أنهي container."
+
+      - alert: HostHighMemory
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 10m
+        labels: { severity: warning, service: monitoring-host }
+        annotations:
+          summary: "الذاكرة {{ $value | printf \"%.0f\" }}% مستخدمة"
+          description: "أكتر من 90% لمدة 10 دقايق."
+
+      - alert: HostDiskLow
+        expr: (node_filesystem_avail_bytes{mountpoint="/",fstype!="rootfs"} / node_filesystem_size_bytes{mountpoint="/",fstype!="rootfs"}) * 100 < 15
+        for: 10m
+        labels: { severity: warning, service: monitoring-host }
+        annotations:
+          summary: "المساحة الفاضية {{ $value | printf \"%.0f\" }}%"
+          description: "أقل من 15% فاضي. بيانات Prometheus وLoki بتكبر؛ راجع الـ retention."
+
+      - alert: HostDiskCritical
+        expr: (node_filesystem_avail_bytes{mountpoint="/",fstype!="rootfs"} / node_filesystem_size_bytes{mountpoint="/",fstype!="rootfs"}) * 100 < 5
+        for: 5m
+        labels: { severity: critical, service: monitoring-host }
+        annotations:
+          summary: "القرص هيمتلي ({{ $value | printf \"%.1f\" }}% فاضي)"
+          description: "أقل من 5% فاضي. لو امتلى، Prometheus وLoki هيوقفوا عن الكتابة."
+
+  - name: monitoring-containers
+    rules:
+      - alert: MonitoringContainerGone
+        # The compose file names every container ejar-mon-*; cAdvisor stops reporting a container that no longer runs.
+        expr: |
+          (count(container_last_seen{name=~"ejar-mon-(prometheus|alertmanager|blackbox|node-exporter|loki|alloy|grafana|stackdriver|log-tail)"}) or vector(0)) < 9
+        for: 3m
+        labels: { severity: critical, service: monitoring }
+        annotations:
+          summary: "container من ستاك المراقبة واقف ({{ $value }} من 9 شغّالين)"
+          description: "شغّل: docker compose ps  وبعدين docker compose logs --tail 50 <الخدمة>. لو log-tail هو الواقف، لوج الـ Functions مش بيوصل."
+
+      - alert: MonitoringContainerCrashLooping
+        expr: changes(container_start_time_seconds{name=~"ejar-mon-.+"}[30m]) > 3
+        for: 0m
+        labels: { severity: warning, service: monitoring }
+        annotations:
+          summary: "{{ $labels.name }} بيعمل restart كتير"
+          description: "أكتر من 3 مرات في 30 دقيقة. غالبًا token أو secret غلط (log-tail) أو ذاكرة ناقصة."
+
+      - alert: MonitoringContainerMemoryHigh
+        expr: |
+          container_memory_working_set_bytes{name=~"ejar-mon-.+"} / (container_spec_memory_limit_bytes{name=~"ejar-mon-.+"} > 0) > 0.9
+        for: 10m
+        labels: { severity: warning, service: monitoring }
+        annotations:
+          summary: "{{ $labels.name }} قرب يخلّص الذاكرة المسموحة"
+          description: "أكتر من 90% من mem_limit. ارفع الحد في docker-compose.yml قبل ما يتقتل (OOM)."
+
+  - name: monitoring-pipeline
+    rules:
+      - alert: PrometheusRuleEvaluationFailing
+        expr: increase(prometheus_rule_evaluation_failures_total[10m]) > 0
+        for: 0m
+        labels: { severity: warning, service: monitoring }
+        annotations:
+          summary: "فيه rule في Prometheus بتفشل"
+          description: "شوف: docker compose logs prometheus | grep -i error"
+
+      - alert: AlertmanagerNotificationsFailing
+        expr: sum(rate(alertmanager_notifications_failed_total[10m])) > 0
+        for: 10m
+        labels: { severity: warning, service: monitoring }
+        annotations:
+          summary: "Alertmanager مش قادر يبعت الإيميلات"
+          description: "غالبًا SMTP_HOST أو الـ API key أو الـ port. التنبيه ده شايفه في Grafana بس لأن الإيميل نفسه واقف. شوف: docker compose logs alertmanager"

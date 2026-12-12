@@ -1,0 +1,10 @@
+# Local configuration and everything generated from it (it contains addresses and e-mail recipients).
+.env
+prometheus/prometheus.yml
+alertmanager/alertmanager.yml
+# Secrets: only the README that explains them is tracked.
+secrets/*
+!secrets/README.md
+
+# Python bytecode from the test scripts
+__pycache__/

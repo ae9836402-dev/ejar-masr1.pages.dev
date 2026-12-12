@@ -1,0 +1,9 @@
+# OPTIONAL, for debugging only: publishes the Prometheus and Alertmanager UIs on the loopback interface of the host.
+# Use:  docker compose -f docker-compose.yml -f docker-compose.debug.yml up -d
+# Then reach them through an SSH tunnel (ssh -L 9090:127.0.0.1:9090 -L 9093:127.0.0.1:9093 user@server). Never remove the 127.0.0.1.
+# These UIs have no login: that is why they are not part of the normal stack.
+services:
+  prometheus:
+    ports: ["127.0.0.1:9090:9090"]
+  alertmanager:
+    ports: ["127.0.0.1:9093:9093"]

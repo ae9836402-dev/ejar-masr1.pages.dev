@@ -1,0 +1,140 @@
+// Grafana Alloy: reads the Pages Functions log file, MASKS secrets, turns the stream into labels + Prometheus metrics, and ships it to Loki.
+// Everything here is internal: Alloy has no published port and sits on the isolated `backend` network.
+//
+// The masking rules below are tested by monitoring/tests/test_masking.py, which reads THIS file, so the test always checks what really runs.
+// Each rule has exactly ONE capture group, and only that group is replaced (documented behaviour of stage.replace), so the key name stays readable.
+// Order matters: the specific token shapes first, the generic `key: value` rule last (otherwise `Authorization: Bearer abc` would only lose the word "Bearer").
+
+logging {
+  level  = "info"
+  format = "logfmt"
+}
+
+local.file_match "pages_functions" {
+  path_targets = [{
+    __path__ = "/logs/functions.ndjson",
+    app      = "ejar",
+    service  = "ejar",
+    source   = "pages-functions",
+  }]
+}
+
+loki.source.file "pages_functions" {
+  targets       = local.file_match.pages_functions.targets
+  forward_to    = [loki.process.pages_functions.receiver]
+  tail_from_end = true
+}
+
+loki.process "pages_functions" {
+  forward_to = [loki.write.loki.receiver]
+
+  // ============================== 1. MASKING (runs first, on the raw line) ==============================
+
+  // PEM private keys (the whole block).
+  stage.replace {
+    expression = `(-----BEGIN [A-Z ]*PRIVATE KEY-----[A-Za-z0-9+/=\\ ]*-----END [A-Z ]*PRIVATE KEY-----)`
+    replace    = "***MASKED-PRIVATE-KEY***"
+  }
+
+  // JSON Web Tokens (Firebase ID tokens, access tokens).
+  stage.replace {
+    expression = `\b(eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})`
+    replace    = "***MASKED-JWT***"
+  }
+
+  // "Bearer <token>" and "Basic <base64>" wherever they appear (headers echoed in an error, a logged fetch, ...).
+  stage.replace {
+    expression = `(?i)\bbearer\s+([A-Za-z0-9._~+/=-]{8,})`
+    replace    = "***MASKED***"
+  }
+  stage.replace {
+    expression = `(?i)\bbasic\s+([A-Za-z0-9+/=]{8,})`
+    replace    = "***MASKED***"
+  }
+
+  // Keys with a recognisable shape: Google (AIza...), OpenAI/Anthropic style (sk-...), Resend (re_...), Paymob (egy_sk_...), GitHub, Slack.
+  stage.replace {
+    expression = `\b((?:AIza[0-9A-Za-z_-]{30,})|(?:sk-[A-Za-z0-9_-]{20,})|(?:re_[A-Za-z0-9_]{20,})|(?:egy_sk_[A-Za-z0-9_]{10,})|(?:gh[pousr]_[A-Za-z0-9]{30,})|(?:xox[baprs]-[A-Za-z0-9-]{10,}))`
+    replace    = "***MASKED-KEY***"
+  }
+
+  // Secrets in a URL query string: ?token=..., &signature=..., &hmac=...
+  stage.replace {
+    expression = `(?i)[?&](?:token|access_token|id_token|refresh_token|api_?key|key|signature|sig|hmac|secret|code)=([^&\s"\\]+)`
+    replace    = "***MASKED***"
+  }
+
+  // Generic `name: value`, `name=value` and JSON `"name":"value"` (also inside an escaped JSON string) for any name that ENDS in a sensitive word:
+  // password, passwd, pwd, secret, token (id_token, access_token...), api key, authorization, cookie, signature, hmac, private key, credential.
+  // `\\*` accepts any number of backslashes before a quote: JSON that was stringified once or several times before being logged is still caught.
+  stage.replace {
+    expression = `(?i)\b[a-z0-9_]*(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|authorization|cookie|signature|hmac|private[_-]?key|credential)\\*"?\s*[:=]\s*\\*"?([^"\\\s,}&]{3,})`
+    replace    = "***MASKED***"
+  }
+
+  // ============================== 2. PARSE: the log-tail container already wrote one flat JSON object per request ==============================
+  stage.json {
+    expressions = {
+      outcome       = "",
+      status_class  = "",
+      has_exception = "",
+      has_error_log = "",
+      ts            = "",
+    }
+  }
+
+  // Use the time of the request, not the time the line was read (matters after a restart of the tail).
+  stage.timestamp {
+    source            = "ts"
+    format            = "UnixMs"
+    action_on_failure = "skip"
+  }
+
+  // Only low-cardinality values become Loki labels (outcome: a handful of values, status_class: 1xx..5xx). Path, ip and messages stay in the line.
+  stage.labels {
+    values = {
+      outcome      = "",
+      status_class = "",
+    }
+  }
+  stage.label_drop {
+    values = ["filename"]
+  }
+
+  // ============================== 3. METRICS for Prometheus (scraped from this Alloy on :12345/metrics) ==============================
+  // Labels of these metrics are inherited from the entry: app, service, source, outcome, status_class.
+  stage.metrics {
+    metric.counter {
+      name              = "http_requests_total"
+      description       = "Pages Functions invocations seen in the log stream"
+      prefix            = "ejar_"
+      match_all         = true
+      action            = "inc"
+      max_idle_duration = "24h"
+    }
+    metric.counter {
+      name              = "function_exceptions_total"
+      description       = "Invocations that ended with an unhandled exception"
+      prefix            = "ejar_"
+      source            = "has_exception"
+      value             = "yes"
+      action            = "inc"
+      max_idle_duration = "24h"
+    }
+    metric.counter {
+      name              = "function_error_logs_total"
+      description       = "Invocations that wrote at least one console.error"
+      prefix            = "ejar_"
+      source            = "has_error_log"
+      value             = "yes"
+      action            = "inc"
+      max_idle_duration = "24h"
+    }
+  }
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

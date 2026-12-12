@@ -1,0 +1,11 @@
+apiVersion: 1
+providers:
+  - name: ejar
+    orgId: 1
+    folder: Ejar
+    type: file
+    disableDeletion: true      # the dashboard in git is the source of truth
+    allowUiUpdates: false      # edit tools/gen_dashboard.py and regenerate, not the UI
+    updateIntervalSeconds: 60
+    options:
+      path: /etc/grafana/dashboards

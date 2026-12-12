@@ -1,0 +1,82 @@
+# Alerts about the public site. Every alert carries `severity` (critical|warning) and `service`: Alertmanager routes and inhibits on those two labels.
+groups:
+  - name: ejar-availability
+    rules:
+      - alert: SiteDown
+        expr: probe_success{job="blackbox_site"} == 0
+        for: 2m
+        labels: { severity: critical, service: ejar }
+        annotations:
+          summary: "الموقع مش بيفتح ({{ $labels.instance }})"
+          description: "فحص {{ $labels.instance }} بيفشل من أكتر من دقيقتين. اتأكد من Cloudflare status وآخر Deployment."
+
+      - alert: ApiHealthDown
+        expr: probe_success{job="blackbox_api_health"} == 0
+        for: 3m
+        labels: { severity: critical, service: ejar }
+        annotations:
+          summary: "الـ API فيه مشكلة (/api/health)"
+          description: "الفحص فشل أو الـ service account بتاع Firebase مش شغال أو الـ project مش مطابق. يعني تسجيل الدخول والدفع والإيجار ممكن يكونوا واقفين. افتح /api/health وشوف أنهي حقل بايظ."
+
+      - alert: SiteSlow
+        expr: probe_duration_seconds{job="blackbox_site"} > 3
+        for: 5m
+        labels: { severity: warning, service: ejar }
+        annotations:
+          summary: "الموقع بطيء ({{ $value | humanizeDuration }})"
+          description: "زمن الاستجابة أكبر من 3 ثواني لمدة 5 دقايق."
+
+      - alert: TLSCertExpiringSoon
+        expr: (probe_ssl_earliest_cert_expiry{job="blackbox_site"} - time()) < 14 * 86400
+        for: 1h
+        labels: { severity: warning, service: ejar }
+        annotations:
+          summary: "شهادة HTTPS هتنتهي قريب"
+          description: "فاضل {{ $value | humanizeDuration }}. Cloudflare بيجددها تلقائي؛ لو وصلت للرقم ده يبقى التجديد واقف."
+
+      - alert: TLSCertExpiryCritical
+        expr: (probe_ssl_earliest_cert_expiry{job="blackbox_site"} - time()) < 3 * 86400
+        for: 10m
+        labels: { severity: critical, service: ejar }
+        annotations:
+          summary: "شهادة HTTPS هتنتهي خلال أقل من 3 أيام"
+          description: "فاضل {{ $value | humanizeDuration }}."
+
+  # The next rules use metrics that Alloy derives from the Pages Functions log stream (see alloy/config.alloy).
+  - name: ejar-functions
+    rules:
+      - alert: HttpErrorRateHigh
+        expr: |
+          sum(rate(ejar_http_requests_total{status_class="5xx"}[10m])) / sum(rate(ejar_http_requests_total[10m])) > 0.05
+          and sum(rate(ejar_http_requests_total[10m])) > 0.02
+        for: 10m
+        labels: { severity: warning, service: ejar }
+        annotations:
+          summary: "نسبة أخطاء 5xx عالية ({{ $value | humanizePercentage }})"
+          description: "أكتر من 5% من طلبات الـ Functions بترجع 5xx. شوف لوحة Grafana: Errors & exceptions، وفلتر اللوج على status_class=5xx."
+
+      - alert: HttpErrorRateCritical
+        expr: |
+          sum(rate(ejar_http_requests_total{status_class="5xx"}[5m])) / sum(rate(ejar_http_requests_total[5m])) > 0.25
+          and sum(rate(ejar_http_requests_total[5m])) > 0.02
+        for: 5m
+        labels: { severity: critical, service: ejar }
+        annotations:
+          summary: "ربع الطلبات تقريبًا بترجع 5xx ({{ $value | humanizePercentage }})"
+          description: "الـ backend شبه واقف. راجع آخر Deployment وحالة Firestore وCloudflare."
+
+      - alert: FunctionsExceptionsHigh
+        expr: sum(increase(ejar_function_exceptions_total[10m])) > 5
+        for: 5m
+        labels: { severity: warning, service: ejar }
+        annotations:
+          summary: "استثناءات غير معالجة في الـ Functions ({{ $value | printf \"%.0f\" }} في 10 دقايق)"
+          description: "الـ Functions بترمي exceptions. افتح لوحة Logs وفلتر has_exception=yes."
+
+      - alert: FunctionsResourceLimit
+        expr: sum by (outcome) (increase(ejar_http_requests_total{outcome=~"exceededCpu|exceededMemory"}[15m])) > 0
+        for: 0m
+        labels: { severity: warning, service: ejar }
+        annotations:
+          summary: "طلبات اتقطعت لتخطي حد CPU أو الذاكرة في Cloudflare"
+          description: "فيه طلب على الأقل خلّص بـ {{ $labels.outcome }}. غالبًا endpoint تقيل (sweep أو articles) محتاج تقسيم."
