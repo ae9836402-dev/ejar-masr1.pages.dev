@@ -113,9 +113,10 @@ export function maskName(name: unknown): string {
 }
 
 // ---------- invitation records ----------
-const STATUSES = ['pending', 'qualified', 'rewarded', 'rejected', 'capped'] as const
+// Exported although only used for its type: otherwise eslint (no-unused-vars) flags a value that is never read.
+export const STATUSES = ['pending', 'qualified', 'rewarded', 'rejected', 'capped'] as const
 export type ReferralStatus = (typeof STATUSES)[number]
-const FLAGS = ['same-ip-as-referrer', 'ip-repeat'] as const
+export const FLAGS = ['same-ip-as-referrer', 'ip-repeat'] as const
 export type ReferralFlag = (typeof FLAGS)[number]
 export const FLAG_LABEL: Record<ReferralFlag, string> = {
   'same-ip-as-referrer': 'نفس الشبكة اللي بيستخدمها صاحب الكود',
