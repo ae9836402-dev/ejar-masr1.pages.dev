@@ -20,7 +20,7 @@ const store = {
   clear: () => { try { localStorage.removeItem(OWNER_KEY) } catch { /* storage blocked */ } },
 }
 
-export function keyToBytes(b64url: string): Uint8Array {
+function keyToBytes(b64url: string): Uint8Array {
   const b = b64url.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(b64url.length / 4) * 4, '=')
   return Uint8Array.from(atob(b), (c) => c.charCodeAt(0))
 }
@@ -38,6 +38,16 @@ async function currentSubscription(): Promise<PushSubscription | null> {
   if (!pushSupported()) return null
   const reg = await navigator.serviceWorker.getRegistration()
   return reg ? reg.pushManager.getSubscription() : null
+}
+
+/** Tells the server about this device's subscription (the same call is made on enable and on re-link at sign-in). */
+const registerWithServer = (sub: PushSubscription): Promise<unknown> =>
+  apiPost('/api/push', { action: 'subscribe', subscription: sub.toJSON(), ua: navigator.userAgent.slice(0, 120) })
+
+/** Best effort: the server forgets the device, then the browser drops the subscription. A failure of either must not stop the other. */
+async function dropSubscription(sub: PushSubscription): Promise<void> {
+  await apiPost('/api/push', { action: 'unsubscribe', endpoint: sub.endpoint }).catch(() => undefined)
+  await sub.unsubscribe().catch(() => undefined)
 }
 
 /** Is THIS device currently receiving this member's notifications? */
@@ -60,7 +70,7 @@ export async function enablePush(uid: string, publicKey: string): Promise<Enable
     let sub = await reg.pushManager.getSubscription()
     if (sub && !sameKey(sub, publicKey)) { await sub.unsubscribe(); sub = null } // subscribed under an older key: start again
     sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(publicKey) as BufferSource })
-    await apiPost('/api/push', { action: 'subscribe', subscription: sub.toJSON(), ua: navigator.userAgent.slice(0, 120) })
+    await registerWithServer(sub)
     store.set(uid)
     return 'ok'
   } catch { return 'error' }
@@ -71,8 +81,7 @@ export async function disablePush(): Promise<void> {
   const sub = await currentSubscription().catch(() => null)
   store.clear()
   if (!sub) return
-  await apiPost('/api/push', { action: 'unsubscribe', endpoint: sub.endpoint }).catch(() => undefined)
-  await sub.unsubscribe().catch(() => undefined)
+  await dropSubscription(sub)
 }
 
 /** Sign-out: the server stops sending to this device at once. The browser keeps its subscription, so signing back in as the SAME member re-links it by itself. */
@@ -91,11 +100,10 @@ export async function syncOnLogin(uid: string): Promise<void> {
     const action = decideOnLogin({ deviceOwner: store.get(), uid, hasSubscription: sub !== null, permission: typeof Notification === 'undefined' ? 'denied' : Notification.permission })
     if (!sub || action === 'none') { if (store.get() === uid) store.clear(); return }
     if (action === 'release') {
-      await apiPost('/api/push', { action: 'unsubscribe', endpoint: sub.endpoint }).catch(() => undefined)
-      await sub.unsubscribe().catch(() => undefined)
+      await dropSubscription(sub)
       store.clear()
     } else if (action === 'forget') store.clear()
-    else await apiPost('/api/push', { action: 'subscribe', subscription: sub.toJSON(), ua: navigator.userAgent.slice(0, 120) })
+    else await registerWithServer(sub)
   } catch { /* offline: next time */ }
 }
 

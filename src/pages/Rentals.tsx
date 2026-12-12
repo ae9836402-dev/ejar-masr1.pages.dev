@@ -38,6 +38,7 @@ export default function Rentals() {
     setBusyId(p.id)
     try {
       const { url } = await apiPost<{ url: string }>('/api/pay-create', { paymentId: p.id })
+      if (!/^https:\/\//i.test(String(url))) throw new Error('bad-pay-url') // never navigate to anything but an https page (javascript:, data:)
       window.location.href = url
     } catch (e) {
       toast.err(e instanceof ApiError ? e.message : ar.errors.generic)

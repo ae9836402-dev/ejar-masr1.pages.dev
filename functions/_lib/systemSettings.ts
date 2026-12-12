@@ -6,7 +6,7 @@ export * from './systemCore'
 
 let cache: { at: number; s: SystemSettings } | null = null
 export const resetSystemCache = (): void => { cache = null }
-export async function loadSystem(env: Env): Promise<SystemSettings> {
+async function loadSystem(env: Env): Promise<SystemSettings> {
   if (cache && Date.now() - cache.at < 30_000) return cache.s
   let s = EMPTY_SYSTEM
   try { s = normalizeSystem((await getDocument(env, 'settings/system'))?.data) } catch { /* a failed read must never take the AI or the key file down: fall back to Cloudflare's values */ }

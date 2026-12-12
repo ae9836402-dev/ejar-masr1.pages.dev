@@ -12,6 +12,18 @@ const STATUS: Record<Status, string> = { pending: 'تحت المراجعة', app
 const DOC = { national_id: 'بطاقة رقم قومي', passport: 'جواز سفر' } as const
 const when = (v: string | null): string => (v ? new Date(v).toLocaleString('ar-EG') : '')
 
+/** Browsers refuse to open a data: address in a new tab (top-level navigation to data: is blocked), so a photo is enlarged through a temporary blob address instead. */
+function openPhoto(dataUrl: string): void {
+  try {
+    const bin = atob(dataUrl.slice(dataUrl.indexOf(',') + 1))
+    const bytes = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }))
+    window.open(url, '_blank', 'noopener')
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch { /* the inline preview stays visible */ }
+}
+
 export default function AdminIds() {
   usePageMeta({ title: 'توثيق الهويات', noindex: true })
   const toast = useToast()
@@ -101,7 +113,7 @@ export default function AdminIds() {
                 {r.hasImages ? (
                   open?.uid === r.uid ? (
                     <div className="flex flex-wrap gap-3">
-                      {[open.front, open.back].map((u, i) => u && <a key={i} href={u} target="_blank" rel="noreferrer"><img src={u} alt={i ? 'ظهر الوثيقة' : 'وجه الوثيقة'} className="max-h-72 rounded-field border border-line object-contain" /></a>)}
+                      {[open.front, open.back].map((u, i) => u && <a key={i} href={u} onClick={(e) => { e.preventDefault(); openPhoto(u) }}><img src={u} alt={i ? 'ظهر الوثيقة' : 'وجه الوثيقة'} className="max-h-72 rounded-field border border-line object-contain" /></a>)}
                       <button type="button" className="btn-ghost self-start" onClick={() => setOpen(null)}>إخفاء الصور</button>
                     </div>
                   ) : <button type="button" className="btn-ghost" disabled={busy === r.uid} onClick={() => void view(r)}>عرض الوثيقة</button>

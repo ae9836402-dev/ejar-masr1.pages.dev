@@ -16,7 +16,7 @@ let installed = false
 const subs = new Set<() => void>()
 const notify = (): void => subs.forEach((f) => f())
 
-export const isStandalone = (): boolean =>
+const isStandalone = (): boolean =>
   typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true)
 
 export const isIos = (): boolean => {

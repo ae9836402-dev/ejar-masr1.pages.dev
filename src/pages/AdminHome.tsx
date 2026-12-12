@@ -9,9 +9,13 @@ import { loadPromoSettings, resetPromoSettings } from '../lib/promoStore'
 import { usePageMeta } from '../lib/seo'
 import { Spinner } from '../components/ui'
 
-interface Counts { ids: number; promo: number; reports: number }
+/** `null` = the request failed, so the figure is unknown. (Showing 0 or "on" instead would let the admin act on a state that may be wrong.) */
+interface Counts { ids: number | null; promo: number | null; reports: number | null }
 interface Auto { enabled: boolean; lastRunAt: number | null; lastResult: string; lastError: string; [k: string]: unknown }
-interface Row { key: string; title: string; hint: string; on: boolean }
+interface Row { key: string; title: string; hint: string; on: boolean | null }
+
+const valueOf = <T,>(r: PromiseSettledResult<T>): T | null => (r.status === 'fulfilled' ? r.value : null)
+const pendingOf = (r: PromiseSettledResult<{ requests: { status: string }[] }>): number | null => { const v = valueOf(r); return v ? v.requests.filter((x) => x.status === 'pending').length : null }
 
 /** The first screen: what needs a decision, and every on/off switch in one place. */
 export default function AdminHome() {
@@ -25,26 +29,28 @@ export default function AdminHome() {
 
   const load = useCallback(async () => {
     resetPaySettings(); resetPromoSettings()
-    const [pay, promo, idSnap, autoRes, ids, pr, rep] = await Promise.all([
-      loadPaySettings().catch(() => null), loadPromoSettings(true).catch(() => null),
-      getDoc(doc(db, 'settings', 'idVerification')).catch(() => null),
-      apiPost<{ settings: Auto }>('/api/articles-admin', { action: 'settings' }).catch(() => null),
-      apiPost<{ requests: { status: string }[] }>('/api/id-verify', { action: 'list' }).catch(() => null),
-      apiPost<{ requests: { status: string }[] }>('/api/promo', { action: 'list' }).catch(() => null),
-      getCountFromServer(query(collection(db, 'reports'), where('status', '==', 'new'))).catch(() => null),
+    const [pay, promo, idSnap, autoRes, ids, pr, rep] = await Promise.allSettled([
+      loadPaySettings(), loadPromoSettings(true),
+      getDoc(doc(db, 'settings', 'idVerification')),
+      apiPost<{ settings: Auto }>('/api/articles-admin', { action: 'settings' }),
+      apiPost<{ requests: { status: string }[] }>('/api/id-verify', { action: 'list' }),
+      apiPost<{ requests: { status: string }[] }>('/api/promo', { action: 'list' }),
+      getCountFromServer(query(collection(db, 'reports'), where('status', '==', 'new'))),
     ])
-    setCounts({ ids: ids?.requests.filter((r) => r.status === 'pending').length ?? 0, promo: pr?.requests.filter((r) => r.status === 'pending').length ?? 0, reports: rep?.data().count ?? 0 })
-    setAuto(autoRes?.settings ?? null)
+    const payV = valueOf(pay), promoV = valueOf(promo), idV = valueOf(idSnap), autoS = valueOf(autoRes)?.settings ?? null, repV = valueOf(rep) // a reply without `settings` counts as a failed request, not a crash
+    setCounts({ ids: pendingOf(ids), promo: pendingOf(pr), reports: repV ? repV.data().count : null })
+    setAuto(autoS)
     setRows([
-      { key: 'pay', title: 'الدفع الإلكتروني للإيجار', hint: 'طلبات الإيجار ودفع الأقساط', on: pay?.paymentsEnabled ?? true },
-      { key: 'promo', title: 'الدفع للترويج والباقات', hint: 'الإعلانات المميزة وباقات السماسرة', on: promo?.enabled ?? true },
-      { key: 'id', title: 'استقبال طلبات توثيق الهوية', hint: 'الطلبات الجديدة فقط', on: idSnap?.exists() ? idSnap.data()?.enabled !== false : true },
-      ...(autoRes ? [{ key: 'auto', title: 'كتابة المقالات تلقائيًا', hint: 'حسب الجدول والحد اليومي', on: autoRes.settings.enabled }] : []),
+      { key: 'pay', title: 'الدفع الإلكتروني للإيجار', hint: 'طلبات الإيجار ودفع الأقساط', on: payV ? payV.paymentsEnabled : null },
+      { key: 'promo', title: 'الدفع للترويج والباقات', hint: 'الإعلانات المميزة وباقات السماسرة', on: promoV ? promoV.enabled : null },
+      { key: 'id', title: 'استقبال طلبات توثيق الهوية', hint: 'الطلبات الجديدة فقط', on: idV ? (idV.exists() ? idV.data()?.enabled !== false : true) : null },
+      { key: 'auto', title: 'كتابة المقالات تلقائيًا', hint: 'حسب الجدول والحد اليومي', on: autoS ? autoS.enabled : null },
     ])
   }, [])
   useEffect(() => { void load() }, [load])
 
   async function flip(r: Row) {
+    if (r.on === null) return
     const next = !r.on
     if (!next && r.key === 'pay' && !window.confirm('إيقاف الدفع الإلكتروني؟ المستأجرين الحاليين مش هيقدروا يدفعوا الأقساط الجديدة لحد ما تشغّله.')) return
     setBusy(r.key)
@@ -65,12 +71,15 @@ export default function AdminHome() {
   }
 
   if (!counts || !rows) return <Spinner />
-  const card = (t: string, n: number, to: string) => (
-    <Link to={to} className={`panel block p-4 ${n > 0 ? 'border-nile' : ''}`}><p className="text-sm text-mute">{t}</p><p className="text-3xl font-bold text-ink">{n}</p><p className="text-sm text-nile">{n > 0 ? 'راجعها ←' : 'مفيش حاجة'}</p></Link>
+  const card = (t: string, n: number | null, to: string) => (
+    <Link to={to} className={`panel block p-4 ${n ? 'border-nile' : ''}`}><p className="text-sm text-mute">{t}</p><p className="text-3xl font-bold text-ink">{n ?? '—'}</p>{n === null ? <p className="text-sm text-danger">تعذّر التحميل</p> : <p className="text-sm text-nile">{n > 0 ? 'راجعها ←' : 'مفيش حاجة'}</p>}</Link>
   )
   return (
     <div className="space-y-6">
       <h1 className="font-display text-3xl">الرئيسية</h1>
+      {(rows.some((r) => r.on === null) || Object.values(counts).some((n) => n === null)) && (
+        <p className="panel p-3 text-sm text-danger" role="alert">بعض البيانات ماتحمّلتش، فالأرقام والمفاتيح المعلّمة "تعذّر التحميل" مش دقيقة. <button type="button" className="underline" onClick={() => void load()}>إعادة المحاولة</button></p>
+      )}
       <section>
         <h2 className="mb-2 font-semibold">محتاج مراجعتك</h2>
         <div className="grid gap-3 sm:grid-cols-3">{card('طلبات توثيق هوية', counts.ids, '/admin/ids')}{card('طلبات ترويج وباقات', counts.promo, '/admin/promo')}{card('بلاغات جديدة', counts.reports, '/admin/manage?tab=reports')}</div>
@@ -80,8 +89,8 @@ export default function AdminHome() {
         {rows.map((r) => (
           <div key={r.key} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
             <div className="min-w-0 flex-1"><p className="font-medium">{r.title}</p><p className="text-xs text-mute">{r.hint}</p></div>
-            <b className={r.on ? 'text-nile' : 'text-danger'}>{r.on ? 'شغّال' : 'متوقف'}</b>
-            <button type="button" className={r.on ? 'btn-ghost !py-1.5 text-danger' : 'btn-primary !py-1.5'} disabled={busy === r.key} onClick={() => void flip(r)}>{r.on ? 'إيقاف' : 'تشغيل'}</button>
+            <b className={r.on ? 'text-nile' : 'text-danger'}>{r.on === null ? 'تعذّر التحميل' : r.on ? 'شغّال' : 'متوقف'}</b>
+            <button type="button" className={r.on ? 'btn-ghost !py-1.5 text-danger' : 'btn-primary !py-1.5'} disabled={busy === r.key || r.on === null} onClick={() => void flip(r)}>{r.on ? 'إيقاف' : 'تشغيل'}</button>
           </div>
         ))}
       </section>

@@ -4,6 +4,8 @@ name: articles-cron
 on:
   schedule: [{ cron: '15 */3 * * *' }]
   workflow_dispatch: {}
+# The job only needs the two secrets below and no access to the repository: without this line it would get the repository's default token permissions.
+permissions: {}
 jobs:
   tick:
     runs-on: ubuntu-latest

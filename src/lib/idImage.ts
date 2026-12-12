@@ -1,5 +1,5 @@
 /** Shrinks an ID photo in the browser before upload: one JPEG under ~280 KB (the server accepts up to 300 KB). Pure helpers are exported for tests. */
-export const ID_TARGET_BYTES = 280_000
+const ID_TARGET_BYTES = 280_000
 
 /** Largest size that keeps the aspect ratio and fits in `max` x `max` (never enlarges). */
 export function fitSize(w: number, h: number, max: number): { w: number; h: number } {

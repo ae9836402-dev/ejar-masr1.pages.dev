@@ -26,3 +26,6 @@ test-results/
 *.log
 .DS_Store
 Thumbs.db
+
+# desloppify: local scan state (per the tool docs it must not be committed)
+.desloppify/

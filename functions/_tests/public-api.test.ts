@@ -138,7 +138,7 @@ describe('GET /api/units', () => {
   })
   it('rejects malformed or hostile parameters before touching the database', async () => {
     catalogue(); w.db.resetCounters()
-    for (const q of ['?gov=../users', '?gov=a b', '?rent=weekly', '?sort=password', '?after=not-a-cursor', `?after=${btoa('{"v":"x","id":"y"}')}`]) expect((await get(q)).status).toBe(400)
+    for (const q of ['?gov=../users', '?gov=a b', '?rent=weekly', '?sort=password', '?after=not-a-cursor', `?after=${btoa('{"v":"x","id":"y"}')}`, `?after=${encodeURIComponent(btoa('{"v":1e20,"id":"abcdefghij1"}'))}`]) expect((await get(q)).status).toBe(400)
     expect(w.db.counters.reads).toBe(0)
   })
   it('clamps the page size so one request can never read the whole collection', async () => {
