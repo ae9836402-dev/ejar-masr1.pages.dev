@@ -41,7 +41,7 @@ async function rebuild(env: Env): Promise<Snapshot> {
 }
 
 /** Returns the stored snapshot while it is fresh, otherwise rebuilds it (a stale one is still served if the rebuild fails). */
-export async function loadSnapshot(env: Env): Promise<Snapshot> {
+async function loadSnapshot(env: Env): Promise<Snapshot> {
   let stored: Snapshot | null = null
   try {
     const doc = await getDocument(env, 'publicCache/listings')

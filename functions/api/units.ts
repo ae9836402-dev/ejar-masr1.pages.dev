@@ -23,7 +23,7 @@ function parseCursor(raw: string | null): { v: number; id: string } | null {
   if (!raw) return null
   try {
     const o = JSON.parse(atob(raw.replace(/-/g, '+').replace(/_/g, '/'))) as { v?: unknown; id?: unknown }
-    if (typeof o.v === 'number' && Number.isFinite(o.v) && isValidDocId(o.id)) return { v: o.v, id: o.id as string }
+    if (typeof o.v === 'number' && Number.isFinite(o.v) && Math.abs(o.v) <= 8.64e15 /* the range a JS Date can hold */ && isValidDocId(o.id)) return { v: o.v, id: o.id as string }
   } catch { /* fall through */ }
   throw new HttpError(400, 'bad-cursor', 'cursor غير صحيح')
 }

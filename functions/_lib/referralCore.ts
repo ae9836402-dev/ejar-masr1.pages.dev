@@ -64,7 +64,7 @@ export function normalizeReferral(raw: unknown): ReferralSettings {
 // ---------- codes ----------
 /** No 0/O, 1/I/L: a code read out loud or typed from a screenshot must not be ambiguous. 31 symbols ^ 8 = ~8.5e11 codes, so guessing one is hopeless. */
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
-export const CODE_LENGTH = 8
+const CODE_LENGTH = 8
 const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/
 
 /** An uppercase, trimmed code if it has the right shape, otherwise ''. (Shape only: whether it exists is the server's decision.) */
@@ -72,7 +72,6 @@ export function normalizeCode(raw: unknown): string {
   const s = typeof raw === 'string' ? raw.trim().toUpperCase() : ''
   return CODE_RE.test(s) ? s : ''
 }
-export const isValidCode = (raw: unknown): boolean => normalizeCode(raw) !== ''
 
 /**
  * Builds a code from random bytes. Rejection sampling (bytes >= 248 are skipped) keeps every symbol equally likely:
@@ -114,9 +113,9 @@ export function maskName(name: unknown): string {
 }
 
 // ---------- invitation records ----------
-export const STATUSES = ['pending', 'qualified', 'rewarded', 'rejected', 'capped'] as const
+const STATUSES = ['pending', 'qualified', 'rewarded', 'rejected', 'capped'] as const
 export type ReferralStatus = (typeof STATUSES)[number]
-export const FLAGS = ['same-ip-as-referrer', 'ip-repeat'] as const
+const FLAGS = ['same-ip-as-referrer', 'ip-repeat'] as const
 export type ReferralFlag = (typeof FLAGS)[number]
 export const FLAG_LABEL: Record<ReferralFlag, string> = {
   'same-ip-as-referrer': 'نفس الشبكة اللي بيستخدمها صاحب الكود',

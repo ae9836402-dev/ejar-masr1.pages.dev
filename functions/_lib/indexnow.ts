@@ -6,7 +6,7 @@
  */
 import { siteUrl, type Env } from './env'
 
-export const INDEXNOW_ENDPOINT = 'https://www.bing.com/indexnow'
+const INDEXNOW_ENDPOINT = 'https://www.bing.com/indexnow'
 const KEY_RE = /^[A-Za-z0-9-]{8,128}$/
 
 export const indexNowKey = (env: Env): string | null => { const k = (env.INDEXNOW_KEY ?? '').trim(); return KEY_RE.test(k) ? k : null }
@@ -28,4 +28,4 @@ export async function pingIndexNow(env: Env, paths: string[]): Promise<number | 
 }
 
 /** A newly published (or updated) article: its page and the blog index that now lists it. */
-export const announceArticle = (env: Env, slug: string): Promise<number | null> => pingIndexNow(env, [`/blog/${slug}`, '/blog'])
+export const announceArticle = (env: Env, slug: string): Promise<number | null> => pingIndexNow(env, [`/blog/${encodeURIComponent(slug)}`, '/blog']) // encoded like the sitemap and the canonical address (Arabic slugs)

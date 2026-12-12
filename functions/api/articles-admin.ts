@@ -21,7 +21,7 @@ function image(v: unknown): ArticleImage | null {
   return { id: o.id, alt: clean(o.alt, 160), ...(href ? { href } : {}) }
 }
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null)
-export const publicShape = (a: ArticleDoc) => ({ ...a, publishAt: iso(a.publishAt), publishedAt: iso(a.publishedAt), createdAt: iso(a.createdAt), updatedAt: iso(a.updatedAt) })
+const publicShape = (a: ArticleDoc) => ({ ...a, publishAt: iso(a.publishAt), publishedAt: iso(a.publishedAt), createdAt: iso(a.createdAt), updatedAt: iso(a.updatedAt) })
 
 /**
  * POST /api/articles-admin (admin only). Actions: list | get | save | preview | ai-check | publish | unpublish | schedule | delete | settings | settings-save

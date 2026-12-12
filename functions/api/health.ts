@@ -1,9 +1,12 @@
 import type { Env } from '../_lib/env'
+import { overLimit } from '../_lib/edgeLimit'
 import { json } from '../_lib/http'
 import { accessToken } from '../_lib/google'
 
 // GET /api/health — shows which server settings are present (booleans only, no secrets) and whether the service account works.
-export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
+export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
+  // Public on purpose (first thing to open after a deploy), but each call can cost a token exchange with Google: cap it per visitor.
+  if (await overLimit(`health:${request.headers.get('CF-Connecting-IP') ?? 'unknown'}`, 30, 600)) return json({ error: 'rate' }, 429)
   const present = {
     FIREBASE_PROJECT_ID: Boolean(env.FIREBASE_PROJECT_ID),
     FIREBASE_SERVICE_ACCOUNT: Boolean(env.FIREBASE_SERVICE_ACCOUNT),

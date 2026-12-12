@@ -1,0 +1,39 @@
+name: desloppify
+# Code-health gate: scans the WHOLE project (not just the diff) with desloppify and keeps the status JSON as an artifact.
+# Tool docs recommend the "ci" profile against the same path you scan locally: https://github.com/peteromallet/desloppify
+#
+# ROLLOUT: the scan step is advisory (continue-on-error) until a first baseline score exists. Run `npm run slop:setup` locally,
+# fix the top items with `npm run slop:next`, then delete the `continue-on-error` line so a regression fails the build.
+on:
+  push: { branches: [main] }
+  pull_request: {}
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: desloppify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      # The TypeScript analysis can use the project's own toolchain, so install it like the main ci workflow does.
+      - run: npm ci --ignore-scripts
+      # Unpinned on purpose for the first run (the README install line). After the first green run, pin it: desloppify[full]==<version>.
+      - run: pip install --upgrade "desloppify[full]"
+      - name: Scan (ci profile)
+        continue-on-error: true
+        run: desloppify scan --path . --profile ci --no-badge
+      - name: Status (JSON)
+        run: desloppify status --json | tee desloppify-status.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desloppify-status
+          path: desloppify-status.json
+          if-no-files-found: ignore

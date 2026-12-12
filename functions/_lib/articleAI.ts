@@ -208,7 +208,7 @@ export const WRITER_SYSTEM = `أنت كاتب محتوى عقاري مصري م�
 - المخرجات JSON صالح فقط، من غير أي نص خارجه.`
 
 export interface PlanItem { title: string; primary: string; secondary: string[]; angle: string; audience: string }
-export const PLAN_MODES = { angles: 'زوايا مختلفة تمامًا للموضوع', tweaks: 'نفس الفكرة بعناوين متقاربة مع تغيير بسيط في الصياغة، لكن كل مقال له زاوية وجمهور وأمثلة مختلفة' } as const
+const PLAN_MODES = { angles: 'زوايا مختلفة تمامًا للموضوع', tweaks: 'نفس الفكرة بعناوين متقاربة مع تغيير بسيط في الصياغة، لكن كل مقال له زاوية وجمهور وأمثلة مختلفة' } as const
 export type PlanMode = keyof typeof PLAN_MODES
 
 export function planPrompt(o: { topic: string; count: number; mode: PlanMode; suggestions: string[]; existingTitles: string[]; facts: string }): string {

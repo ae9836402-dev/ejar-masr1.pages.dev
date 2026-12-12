@@ -67,5 +67,9 @@ export async function readJson<T extends Record<string, unknown>>(request: Reque
   let text: string
   try { text = await request.text() } catch { throw new HttpError(400, 'bad-json', 'طلب غير صالح') }
   if (text.length > maxBytes) throw new HttpError(413, 'too-large', 'الطلب كبير جدًا')
-  try { return JSON.parse(text) as T } catch { throw new HttpError(400, 'bad-json', 'طلب غير صالح') }
+  let parsed: unknown
+  try { parsed = JSON.parse(text) } catch { throw new HttpError(400, 'bad-json', 'طلب غير صالح') }
+  // `null`, a number or an array parses fine but every handler reads fields off the result: without this check they threw a TypeError (HTTP 500) instead of a clean 400.
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new HttpError(400, 'bad-json', 'طلب غير صالح')
+  return parsed as T
 }

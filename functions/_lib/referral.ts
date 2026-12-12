@@ -65,7 +65,7 @@ export async function ensureStats(env: Env, uid: string): Promise<{ code: string
 }
 
 /** Has the invited member done the thing the admin chose as "a real member"? */
-export async function milestoneMet(env: Env, S: ReferralSettings, uid: string): Promise<boolean> {
+async function milestoneMet(env: Env, S: ReferralSettings, uid: string): Promise<boolean> {
   if (S.milestone === 'idVerified') return (await getDocument(env, `users/${uid}`))?.data.verified === true
   if (S.milestone === 'paid') {
     const rows = await runQuery(env, { collection: 'promoRequests', where: [{ field: 'uid', op: 'EQUAL', value: uid }, { field: 'status', op: 'EQUAL', value: 'approved' }], limit: 20 })
@@ -76,7 +76,7 @@ export async function milestoneMet(env: Env, S: ReferralSettings, uid: string): 
 }
 
 /** Rough cost of evaluating one invitation (outbound requests), for the daily job's budget. */
-export const EVAL_COST = 7
+const EVAL_COST = 7
 
 const guardOf = (refereeUid: string, updateTime: string | undefined, extra: Record<string, string | undefined> = {}): Record<string, string | undefined> => ({ [`referrals/${refereeUid}`]: updateTime, ...extra })
 const when = (v: unknown): Date | null => (v instanceof Date ? v : null)
@@ -145,7 +145,7 @@ async function grant(env: Env, S: ReferralSettings, refereeUid: string, d: Obj, 
 }
 
 /** Runs evaluateReferral on a list, ignoring races (someone else is already processing that invitation). Returns how many were looked at. */
-export async function evaluateMany(env: Env, S: ReferralSettings, refs: Doc[], now: Date): Promise<number> {
+async function evaluateMany(env: Env, S: ReferralSettings, refs: Doc[], now: Date): Promise<number> {
   let n = 0
   for (const r of refs) {
     if (r.data.open !== true) continue

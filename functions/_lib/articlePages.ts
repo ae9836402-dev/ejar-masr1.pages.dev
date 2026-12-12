@@ -38,7 +38,7 @@ html[data-design=royal] footer{border-top-color:rgba(217,164,65,.3)}`
 
 const fmtDate = (d: Date): string => d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Africa/Cairo' })
 const imageUrl = (id: string, w: number): string => cloudinaryUrl(id, w, Math.round((w * 2) / 3))
-export const blogUrl = (env: Env, slug?: string): string => `${siteUrl(env)}/blog${slug ? `/${encodeURIComponent(slug)}` : ''}`
+const blogUrl = (env: Env, slug?: string): string => `${siteUrl(env)}/blog${slug ? `/${encodeURIComponent(slug)}` : ''}`
 
 interface Shell { design?: DesignId; title: string; description: string; canonical: string; body: string; jsonLd: unknown[]; image?: string; robots?: string; type?: 'website' | 'article'; published?: string; banner?: string }
 function shell(env: Env, s: Shell): string {

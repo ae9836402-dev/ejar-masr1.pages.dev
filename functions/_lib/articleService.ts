@@ -26,7 +26,7 @@ const GENERIC = [
   'إيجار يومي لشقق الصيف', 'إيجار محل تجاري', 'إيجار فيلا', 'كيف تعاين شقة قبل الإيجار', 'التأمين في عقد الإيجار', 'كيف تعلن عن شقتك للإيجار وتؤجرها بسرعة', 'تسعير الشقة للإيجار للملاك',
 ]
 const MAJOR = ['القاهرة', 'الجيزة', 'الإسكندرية', 'الدقهلية', 'القليوبية', 'الشرقية', 'الغربية', 'مطروح', 'البحر الأحمر', 'جنوب سيناء']
-export const DEFAULT_TOPICS: Topic[] = [
+const DEFAULT_TOPICS: Topic[] = [
   ...GENERIC.map((topic) => ({ topic, govId: '', typeId: '' })),
   ...MAJOR.flatMap((name) => (gov(name) ? [{ topic: `شقق للايجار في ${name}`, govId: gov(name), typeId: '' }, { topic: `أفضل مناطق الإيجار في ${name}`, govId: gov(name), typeId: '' }] : [])),
 ]
@@ -86,7 +86,7 @@ function listingImages(snap: Snapshot | null, govId: string, typeId: string) {
 }
 
 /** Models often skip the required internal links; the quality gate needs at least two. Added by code, so it never depends on the model. */
-export function ensureInternalLinks(body: string, links: { path: string; hint: string }[]): string {
+function ensureInternalLinks(body: string, links: { path: string; hint: string }[]): string {
   const have = [...body.matchAll(/\]\((\/[^)\s]*)\)/g)].length
   if (have >= 2) return body
   const extra = links.filter((l) => !body.includes(`](${l.path})`)).slice(0, 3)
@@ -99,7 +99,7 @@ export function ensureSiteLink(body: string): string {
   return `${body.trimEnd()}\n\nتقدر تدوّر على وحدتك وتتواصل مع المالك مباشرة من خلال [موقع إيجار مصر]({{site}}/search).\n`
 }
 /** Search results cut descriptions around 160 characters: trim a long one at a word boundary instead of letting it be penalised. */
-export function fitDescription(d: string): string {
+function fitDescription(d: string): string {
   const s = d.replace(/\s+/g, ' ').trim()
   if (s.length <= 165) return s
   const cut = s.slice(0, 160)

@@ -11,7 +11,7 @@ interface Loc { governorates: { id: string; name: string }[]; areas: { id: strin
 const LOC = locationsRaw as Loc
 
 /** Areas people search for most, in rough order of demand. Anything not in the dataset is skipped; the rest of the areas follow after these. */
-export const PRIORITY_AREAS = [
+const PRIORITY_AREAS = [
   'مدينة نصر', 'التجمع الخامس', 'المعادي', 'مدينة الرحاب', 'مدينتي', 'الشروق', 'مصر الجديدة', 'العاصمة الإدارية الجديدة', 'المقطم', 'حلوان', 'عين شمس', 'شبرا', 'القاهرة الجديدة', 'بدر', '15 مايو',
   '6 أكتوبر', 'الشيخ زايد', 'الهرم', 'فيصل', 'المهندسين', 'الدقي', 'العجوزة', 'حدائق الأهرام', 'حدائق أكتوبر', 'إمبابة',
   'سموحة', 'سيدي بشر', 'ميامي', 'العجمي', 'المنتزه', 'برج العرب', 'ستانلي', 'كليوباترا', 'محطة الرمل', 'العصافرة',

@@ -28,7 +28,7 @@ const JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/service_acco
 
 /** Verifies a Firebase ID token (signature, issuer, audience, expiry) and returns the uid. */
 export async function verifyIdToken(token: string, projectId: string): Promise<string> {
-  const { payload } = await jwtVerify(token, JWKS, { issuer: `https://securetoken.google.com/${projectId}`, audience: projectId })
+  const { payload } = await jwtVerify(token, JWKS, { issuer: `https://securetoken.google.com/${projectId}`, audience: projectId, algorithms: ['RS256'] }) // Firebase signs with RS256 only; never let the token's own header pick the algorithm
   if (!payload.sub) throw new Error('no sub')
   return payload.sub
 }

@@ -51,7 +51,7 @@ export function urlForNotification(key: string, unitId?: string | null): string 
 }
 
 /** Kinds this person switched off (users/{uid}/prefs/notifications.off). Read only for notifications that may be muted, so money and contract notices cost nothing extra. */
-export async function mutedCategories(env: Env, uid: string): Promise<string[]> {
+async function mutedCategories(env: Env, uid: string): Promise<string[]> {
   cost += 1
   const d = await getDocument(env, `users/${uid}/prefs/notifications`).catch(() => null)
   return Array.isArray(d?.data.off) ? (d!.data.off as unknown[]).filter((x): x is string => typeof x === 'string') : []

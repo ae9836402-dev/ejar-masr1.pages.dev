@@ -1,6 +1,7 @@
 import type { Env } from './env'
 import { pushForWrites } from './push'
 import { accessToken } from './google'
+import { assertFsPath, isSafeFsSegment } from './fsPath'
 
 export type FsValue = Record<string, unknown>
 export type Doc = { id: string; data: Record<string, unknown>; /** RFC 3339 time of the last write; used for optimistic concurrency (see commitGuarded). */ updateTime?: string }
@@ -36,6 +37,7 @@ const base = (env: Env) => `https://firestore.googleapis.com/v1/projects/${env.F
 const hdr = async (env: Env) => ({ Authorization: `Bearer ${await accessToken(env)}`, 'Content-Type': 'application/json' })
 
 export async function getDocument(env: Env, path: string): Promise<Doc | null> {
+  assertFsPath(path, 'doc')
   const res = await fetch(`${base(env)}/${path}`, { headers: await hdr(env) })
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`firestore get ${res.status}`)
@@ -45,6 +47,7 @@ export async function getDocument(env: Env, path: string): Promise<Doc | null> {
 
 /** Ids of the documents directly under a collection path such as `users/UID/favorites` (at most `limit`). For cleaning up a deleted account's sub-collections. */
 export async function listIds(env: Env, collectionPath: string, limit = 200): Promise<string[]> {
+  assertFsPath(collectionPath, 'collection')
   const res = await fetch(`${base(env)}/${collectionPath}?pageSize=${limit}`, { headers: await hdr(env) })
   if (res.status === 404) return []
   if (!res.ok) throw new Error(`firestore list ${res.status}`)
@@ -61,6 +64,7 @@ export interface QueryOpts {
   startAfter?: { value: unknown; id: string }
 }
 export async function runQuery(env: Env, q: QueryOpts): Promise<Doc[]> {
+  if (!isSafeFsSegment(q.collection) || (q.startAfter && !isSafeFsSegment(q.startAfter.id))) throw new Error('unsafe firestore query')
   const filters = (q.where ?? []).map((w) => ({ fieldFilter: { field: { fieldPath: w.field }, op: w.op, value: encodeValue(w.value) } }))
   const structuredQuery: Record<string, unknown> = { from: [{ collectionId: q.collection }] }
   if (filters.length) structuredQuery.where = filters.length === 1 ? filters[0] : { compositeFilter: { op: 'AND', filters } }
@@ -87,7 +91,7 @@ export type Write =
   | { kind: 'delete'; path: string }
 
 export async function commit(env: Env, writes: Write[]): Promise<void> {
-  const name = (p: string) => `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/${p}`
+  const name = (p: string) => { assertFsPath(p, 'doc'); return `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/${p}` }
   const body = writes.map((w) => {
     switch (w.kind) {
       case 'create': return { update: { name: name(w.path), fields: Object.fromEntries(Object.entries(w.data).map(([k, v]) => [k, encodeValue(v)])) }, currentDocument: { exists: false } }

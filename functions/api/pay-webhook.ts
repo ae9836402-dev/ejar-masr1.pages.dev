@@ -1,6 +1,6 @@
 import type { Env } from '../_lib/env'
 import { commit, commitGuarded, getDocument, runQuery, type Write } from '../_lib/firestore'
-import { json, securityEvent } from '../_lib/http'
+import { json, readJson, securityEvent } from '../_lib/http'
 import { verifyCallbackHmac } from '../_lib/paymob'
 import { notifyWrite } from '../_lib/rentdb'
 
@@ -16,7 +16,8 @@ const rec = (v: unknown): Obj => (v && typeof v === 'object' ? (v as Obj) : {})
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const hmac = new URL(request.url).searchParams.get('hmac') ?? ''
   let body: Obj
-  try { body = (await request.json()) as Obj } catch { return json({ error: 'bad-json' }, 400) }
+  // Unauthenticated endpoint: cap the size BEFORE parsing (a real callback is a few KB), so junk cannot burn the Function's CPU budget ahead of the HMAC check.
+  try { body = await readJson<Obj>(request, 200_000) } catch { return json({ error: 'bad-json' }, 400) }
   const obj = rec(body.obj)
   if (body.type !== 'TRANSACTION' || !Object.keys(obj).length) return json({ ok: true, ignored: true })
   if (!(await verifyCallbackHmac(obj, hmac, env.PAYMOB_HMAC_SECRET ?? ''))) { securityEvent(request, 'webhook-bad-signature'); return json({ error: 'bad-hmac' }, 401) }
@@ -65,6 +66,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       return json({ ok: true })
     }
     if (success) {
+      // SECURITY: a genuine signed success callback can be replayed later (the browser redirect after checkout carries the same signed fields).
+      // It must never bring a REFUNDED payment back to "paid": that would re-open the payout to the owner for money already returned to the tenant.
+      if (P.status === 'refunded') {
+        securityEvent(request, 'webhook-success-after-refund', { paymentId })
+        return json({ ok: true, ignored: true })
+      }
       if (Number(obj.amount_cents) !== Number(P.amountCents) || obj.currency !== 'EGP') {
         console.error('pay-webhook: amount mismatch', paymentId, obj.amount_cents, P.amountCents)
         return json({ ok: true, ignored: true })

@@ -13,7 +13,7 @@ export interface EditorSettings { instructions: string; features: Feature[]; fac
 export interface Research { text: string; sources: { title: string; url: string }[] }
 
 /** Only features the site really has today (checked against the code). The admin edits this list in the panel. */
-export const DEFAULT_FEATURES: Feature[] = [
+const DEFAULT_FEATURES: Feature[] = [
   { name: 'تواصل مباشر', text: 'بتتواصل مع المالك أو السمسار مباشرة من صفحة الإعلان' },
   { name: 'بحث واضح', text: 'بحث بالمحافظة والمنطقة والنوع والسعر، وتشوف موقع الوحدة على الخريطة' },
   { name: 'مقارنة ومفضلة', text: 'قارن بين الوحدات واحفظ المفضلة والبحث' },

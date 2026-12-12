@@ -7,11 +7,11 @@
 import type { Env } from './env'
 import { getDocument } from './firestore'
 
-export const DOC_TYPES = ['national_id', 'passport'] as const
+const DOC_TYPES = ['national_id', 'passport'] as const
 export type DocType = (typeof DOC_TYPES)[number]
 /** One photo, after the browser has resized it. Two photos + the base64 overhead must stay under Firestore's 1 MB document limit. */
 export const MAX_IMG_BYTES = 300_000
-export const MIN_IMG_BYTES = 5_000
+const MIN_IMG_BYTES = 5_000
 
 /** "data:image/jpeg;base64,..." that really is a JPEG of a sensible size (checks the magic bytes, not just the label). */
 export function checkJpegDataUrl(v: unknown): string | null {

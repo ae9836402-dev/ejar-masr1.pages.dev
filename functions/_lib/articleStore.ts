@@ -20,7 +20,7 @@ export interface DirEntry {
   description: string; coverAlt: string
 }
 
-export const DIR_PATH = 'articleMeta/directory'
+const DIR_PATH = 'articleMeta/directory'
 /**
  * The directory is split over up to DIR_SHARDS documents: one Firestore document holds about 1 MB, which is roughly 500 entries (an entry is ~1.7 KB, mostly
  * its 64-number duplicate fingerprint). Shard 0 is the original document and also records how many shards exist (`n`), so a site with few articles still
@@ -34,7 +34,7 @@ const jsonBytes = (entries: DirEntry[]): number => new TextEncoder().encode(JSON
 const ms = (d: unknown): number | null => (d instanceof Date ? d.getTime() : null)
 const dt = (d: unknown): Date | null => (d instanceof Date ? d : null)
 
-export function toEntry(a: ArticleDoc): DirEntry {
+function toEntry(a: ArticleDoc): DirEntry {
   return {
     slug: a.slug, title: a.title, status: a.status, source: a.source, topic: a.topic, govId: a.govId, typeId: a.typeId, primary: a.primary,
     publishAt: ms(a.publishAt), publishedAt: ms(a.publishedAt), createdAt: a.createdAt.getTime(), updatedAt: a.updatedAt.getTime(), score: a.score, words: wordCount(a.body),
@@ -59,7 +59,7 @@ export async function loadDirectory(env: Env): Promise<Directory> {
 }
 
 const img = (v: unknown): ArticleImage | null => { const o = v as Record<string, unknown> | null; return o && typeof o.id === 'string' ? { id: o.id, alt: String(o.alt ?? ''), ...(typeof o.href === 'string' && o.href ? { href: o.href } : {}) } : null }
-export function fromDoc(slug: string, d: Record<string, unknown>): ArticleDoc {
+function fromDoc(slug: string, d: Record<string, unknown>): ArticleDoc {
   const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
   const sim = d.similarTo as Record<string, unknown> | null
   const ai = d.ai as Record<string, unknown> | null
@@ -134,4 +134,4 @@ export async function deleteArticle(env: Env, slug: string): Promise<boolean> {
 }
 
 /** Drops the cached copies (on this data center) of an article page, of the blog index data and (with `env`) of the sitemap itself, so a new article is listed at once. */
-export async function purgeArticle(slug: string, env?: Env): Promise<void> { await Promise.all([edgePurge(`blog:${slug}`), edgePurge('blog-directory'), env ? purgeSitemap(env) : undefined]) }
+async function purgeArticle(slug: string, env?: Env): Promise<void> { await Promise.all([edgePurge(`blog:${slug}`), edgePurge('blog-directory'), env ? purgeSitemap(env) : undefined]) }

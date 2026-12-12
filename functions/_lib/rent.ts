@@ -1,15 +1,15 @@
 /** Pure rent-schedule helpers. Shared by Pages Functions and the browser (no runtime deps). Dates are Cairo calendar days as 'YYYY-MM-DD'. */
 
 export type RentType = 'monthly' | 'daily'
-export const CYCLES = [1, 3, 6, 12] as const
-export const MAX_MONTHS = 24
-export const MAX_DAYS = 90
-export const MAX_START_AHEAD_DAYS = 180
+const CYCLES = [1, 3, 6, 12] as const
+const MAX_MONTHS = 24
+const MAX_DAYS = 90
+const MAX_START_AHEAD_DAYS = 180
 
 export interface Terms { rentType: RentType; price: number; startDate: string; durationMonths?: number; days?: number; cycleMonths?: number }
 export interface ScheduleItem { index: number; from: string; to: string; dueDate: string; amount: number }
 export interface Limits { maxMonths: number; cycles: number[] }
-export const DEFAULT_LIMITS: Limits = { maxMonths: MAX_MONTHS, cycles: [...CYCLES] }
+const DEFAULT_LIMITS: Limits = { maxMonths: MAX_MONTHS, cycles: [...CYCLES] }
 export type TermsResult = { ok: true; endDate: string; total: number; schedule: ScheduleItem[] } | { ok: false; message: string }
 
 export function parseYmd(s: unknown): { y: number; m: number; d: number } | null {

@@ -27,9 +27,9 @@ export const DEFAULT_PROMO: PromoSettings = {
   freeMaxAds: { owner: 0, broker: 5 },
 }
 
-export const METHODS = ['vodafone', 'instapay'] as const
+const METHODS = ['vodafone', 'instapay'] as const
 export type Method = (typeof METHODS)[number]
-export const SCOPES = ['gov', 'all'] as const
+const SCOPES = ['gov', 'all'] as const
 export type Scope = (typeof SCOPES)[number]
 
 const num = (v: unknown, min: number, max: number, d: number): number => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : d }
@@ -100,7 +100,7 @@ export function isFeaturedFor(unit: Record<string, unknown>, now: number, govFil
 
 // ---------- requests ----------
 export interface RequestInput { kind: 'featured' | 'plan'; unitId?: string; scope?: Scope; planId?: string; method: Method; reference: string }
-export const REFERENCE = /^[\p{L}\p{N}\-_. #]{4,40}$/u
+const REFERENCE = /^[\p{L}\p{N}\-_. #]{4,40}$/u
 
 /** Validates the shape only; ownership, prices and duplicates are checked by the endpoint against stored data. */
 export function parseRequest(b: Record<string, unknown>): RequestInput | string {
