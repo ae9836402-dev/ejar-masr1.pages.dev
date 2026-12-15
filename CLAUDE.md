@@ -4,8 +4,9 @@ Arabic (RTL) rental marketplace. Vite + React + TS + Tailwind (`src/`), Cloudfla
 
 ## Checks (run before finishing any change)
 ```bash
-npm run typecheck && npm run lint && npm test && npm run build
+npm run check   # typecheck + lint + tests + build + bundle budget + audit
 ```
+Automatic guards (endpoint inventory, client/server import boundaries, rules<->form fields, Firestore gateway, bundle budget) are described in `docs/CHANGING-SAFELY.md`: read it before adding an endpoint, a listing field, a notification or a dependency.
 Security rules tests: `npm run test:rules` (needs the Firebase emulator + Java).
 
 ## Code health: desloppify

@@ -1,5 +1,5 @@
 import type { Env } from '../_lib/env'
-import { commit } from '../_lib/firestore'
+import { backgroundCommits } from '../_lib/firestore'
 import { HttpError, errorResponse, json, readJson, requireUser } from '../_lib/http'
 import { notifyWrite } from '../_lib/rentdb'
 
@@ -27,7 +27,9 @@ function message(kind: Kind, title: string, until: string, count: number): { tit
  * The admin pages used to write these notices from the browser, so they reached the inbox but never the phone. Written here with the service account
  * they also go out as phone notifications (see _lib/push.ts). The texts are fixed per kind; only the ad title and a date text are filled in.
  */
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequestPost: PagesFunction<Env> = async (ctx) => {
+  const { request, env } = ctx
+  const { commit } = backgroundCommits(ctx) // phone notifications go out after the reply
   try {
     await requireUser(request, env, { admin: true })
     const b = await readJson<Record<string, unknown>>(request)

@@ -164,10 +164,19 @@ export async function fetchSuggestions(seed: string): Promise<string[]> {
 }
 
 // ---------- facts from the site's own data ----------
+/**
+ * A place or unit-type name that came from a member's ad (areaName, typeName). The ad rules do not constrain these fields, so they are UNTRUSTED text that would
+ * otherwise flow into the writing prompt (prompt injection) and, via statsBlock/alt text, straight into a published article (a markdown link or marker).
+ * Only letters, digits, spaces, hyphens and parentheses survive, at most 30 characters; anything else is dropped (returns '').
+ */
+export function safeLabel(v: unknown): string {
+  const s = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''
+  return s.length >= 1 && s.length <= 30 && /^[\p{L}\p{N} ()-]+$/u.test(s) ? s : ''
+}
 export function snapshotFacts(snap: Snapshot, govId?: string, typeId?: string): Facts {
   const scope = snap.units.filter((u) => (!govId || u.data.governorateId === govId) && (!typeId || u.data.typeId === typeId))
   const prices = scope.filter((u) => u.data.rentType === 'monthly').map((u) => Number(u.data.price)).filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b)
-  const count = (key: string): Map<string, number> => { const m = new Map<string, number>(); for (const u of scope) { const v = String(u.data[key] ?? ''); if (v) m.set(v, (m.get(v) ?? 0) + 1) } return m }
+  const count = (key: string): Map<string, number> => { const m = new Map<string, number>(); for (const u of scope) { const v = safeLabel(u.data[key]); if (v) m.set(v, (m.get(v) ?? 0) + 1) } return m }
   const top = (m: Map<string, number>, n: number) => [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n)
   return {
     total: snap.units.length, inScope: scope.length,
@@ -305,8 +314,10 @@ export function parseModelJson(text: string): unknown {
 }
 
 /** Plain text only: no tags, no images, no template markers, no stray markdown headings. */
+/** Keeps `[text](/internal-path)`; any other markdown link (external, protocol-relative, javascript:) becomes its plain text. The model is told to link only to our pages, but its output is never trusted. */
+const keepInternalLinks = (s: string): string => s.replace(/\[([^\]]*)\]\(((?:[^()]|\([^()]*\))*)\)/g, (m, text: string, url: string) => (/^\/(?!\/)[^\s]*$/.test(url.trim()) ? m : text))
 export function clean(s: unknown, max = 2000): string {
-  return (typeof s === 'string' ? s : '').replace(/<[^>]*>/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\{\{[^}]*\}\}/g, '').replace(/(^|\s)#{1,6}\s+/g, '$1').replace(/\u0000/g, '').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, ' ').trim().slice(0, max)
+  return keepInternalLinks((typeof s === 'string' ? s : '').replace(/!\[[^\]]*\]\((?:[^()]|\([^()]*\))*\)/g, '')).replace(/<[^>]*>/g, ' ').replace(/\{\{[^}]*\}\}/g, '').replace(/(^|\s)#{1,6}\s+/g, '$1').replace(/\u0000/g, '').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, ' ').trim().slice(0, max)
 }
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 const strs = (v: unknown, max: number, each = 1200): string[] => arr(v).map((x) => clean(x, each)).filter(Boolean).slice(0, max)

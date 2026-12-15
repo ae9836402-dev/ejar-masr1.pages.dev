@@ -106,16 +106,15 @@ describe('quota protection (nothing here may be usable to drain the free plans)'
 })
 
 describe('GET /api/health', () => {
-  it('reports presence as booleans only: no secret value ever appears in the response', async () => {
+  it('exposes only the service-account status: no secret value and no per-secret map ever appears', async () => {
     w.db.external = () => new Response(JSON.stringify({ access_token: 'x', expires_in: 3600 }))
     const r = await call(health, w.env, { method: 'GET' })
     for (const secret of ['sk_test_secret', 'test-hmac-secret', 'cloud-secret-abc', 'cloud-key-123', 'pk_test_public', 'test-cron-secret', 're_test_key', 'unused-in-tests', 'sa@test-project']) expect(r.text).not.toContain(secret)
-    expect(Object.values(r.json.present as Record<string, unknown>).every((v) => typeof v === 'boolean')).toBe(true)
+    expect(Object.keys(r.json).sort()).toEqual(['projectMatches', 'serviceAccount'])
   })
-  it('flags a project-id mismatch and missing settings', async () => {
+  it('flags a project-id mismatch', async () => {
     const r = await call(health, makeEnv({ PAYMOB_SECRET_KEY: undefined, FIREBASE_PROJECT_ID: 'other-project' }), { method: 'GET' })
     expect(r.json.projectMatches).toBe(false)
-    expect((r.json.present as Record<string, boolean>).PAYMOB_SECRET_KEY).toBe(false)
   })
   it('does not crash on a malformed service account', async () => {
     const r = await call(health, makeEnv({ FIREBASE_SERVICE_ACCOUNT: '{not json' }), { method: 'GET' })

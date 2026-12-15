@@ -1,5 +1,5 @@
 import type { Env } from '../_lib/env'
-import { commit, commitGuarded, getDocument, runQuery, type Write } from '../_lib/firestore'
+import { backgroundCommits, getDocument, runQuery, type Write } from '../_lib/firestore'
 import { HttpError, errorResponse, json, readJson, requireUser } from '../_lib/http'
 import { decryptJpegDataUrl, encryptJpegDataUrl, idKeyOk } from '../_lib/idcrypto'
 import { idEnabled, parseSubmission } from '../_lib/idverify'
@@ -24,7 +24,9 @@ async function badgeWrites(env: Env, uid: string, on: boolean): Promise<Write[]>
  * (every opening is logged with the admin's id and time); they are deleted when an admin purges them, the member erases them, a pending request is cancelled,
  * or the optional retention period (settings/idVerification.retentionMonths) runs out.
  */
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequestPost: PagesFunction<Env> = async (ctx) => {
+  const { request, env } = ctx
+  const { commit, commitGuarded } = backgroundCommits(ctx) // phone notifications go out after the reply
   try {
     const user = await requireUser(request, env)
     const b = await readJson<Record<string, unknown>>(request)

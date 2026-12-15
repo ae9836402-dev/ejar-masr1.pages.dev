@@ -8,7 +8,8 @@ export default defineConfig({
     target: 'es2020',
     rollupOptions: {
       output: {
-        manualChunks: { firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'], react: ['react', 'react-dom', 'react-router-dom'] },
+        // Vendor code in its own files: a change to the app's own code does not make browsers download Firebase or React again.
+        manualChunks: { firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore/lite'], react: ['react', 'react-dom', 'react-router-dom'] },
       },
     },
   },

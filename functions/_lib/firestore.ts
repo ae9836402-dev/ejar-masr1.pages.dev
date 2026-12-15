@@ -90,7 +90,10 @@ export type Write =
   | { kind: 'increment'; path: string; field: string; by?: number }
   | { kind: 'delete'; path: string }
 
-export async function commit(env: Env, writes: Write[]): Promise<void> {
+/** Runs work after the response has been sent (Pages `waitUntil`). */
+export type Background = (work: Promise<unknown>) => void
+
+export async function commit(env: Env, writes: Write[], background?: Background): Promise<void> {
   const name = (p: string) => { assertFsPath(p, 'doc'); return `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/${p}` }
   const body = writes.map((w) => {
     switch (w.kind) {
@@ -111,7 +114,11 @@ export async function commit(env: Env, writes: Write[]): Promise<void> {
     if (res.status === 409 || /ALREADY_EXISTS|FAILED_PRECONDITION|ABORTED/.test(text)) throw new ConflictError(`firestore commit conflict ${res.status}`)
     throw new Error(`firestore commit ${res.status}: ${text}`)
   }
-  await pushForWrites(env, writes) // phone notifications for the in-app notifications just saved (does nothing unless VAPID keys are set; never throws)
+  // Phone notifications for the in-app notifications just saved (does nothing unless VAPID keys are set; never throws).
+  // Delivering them means reading the person's mute settings and subscriptions and calling the push services, which is slow and is not needed to answer the request:
+  // with a `background` runner it continues after the response, so the person who pressed the button is not kept waiting. Without one it is awaited here, as before.
+  if (background) background(pushForWrites(env, writes))
+  else await pushForWrites(env, writes)
 }
 
 /**
@@ -119,11 +126,27 @@ export async function commit(env: Env, writes: Write[]): Promise<void> {
  * Two requests that read the same state and both try to act on it (double click, two tabs, two owners accepting different requests for one unit)
  * can no longer both succeed: the second fails whole, atomically, with ConflictError (HTTP 409). Documents without a known updateTime are unguarded.
  */
-export async function commitGuarded(env: Env, writes: Write[], guards: Record<string, string | undefined>): Promise<void> {
+export async function commitGuarded(env: Env, writes: Write[], guards: Record<string, string | undefined>, background?: Background): Promise<void> {
   const used = new Set<string>()
   await commit(env, writes.map((w) => {
     if (w.kind !== 'upsert' || !guards[w.path] || used.has(w.path)) return w
     used.add(w.path)
     return { ...w, ifUpdateTime: guards[w.path] }
-  }))
+  }), background)
+}
+
+/**
+ * `commit` and `commitGuarded` with the same arguments as the plain ones, but phone notifications are delivered AFTER the response (Pages `waitUntil`).
+ * Use in a request handler:  `const { commit, commitGuarded } = backgroundCommits(ctx)`. If the runtime gives no `waitUntil` they simply behave like the plain ones.
+ * (`ctx.waitUntil` is called as a method on purpose: pulling it out of the context object can lose its `this`.)
+ */
+export function backgroundCommits(ctx: { waitUntil?: (work: Promise<unknown>) => void }): {
+  commit: (env: Env, writes: Write[]) => Promise<void>
+  commitGuarded: (env: Env, writes: Write[], guards: Record<string, string | undefined>) => Promise<void>
+} {
+  const background: Background | undefined = typeof ctx.waitUntil === 'function' ? (work) => { ctx.waitUntil?.(work) } : undefined
+  return {
+    commit: (env, writes) => commit(env, writes, background),
+    commitGuarded: (env, writes, guards) => commitGuarded(env, writes, guards, background),
+  }
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { doc, getDoc } from 'firebase/firestore'
+import { doc, getDoc } from '../lib/firestore'
 import { db } from '../lib/firebase'
 import { rt } from '../i18n/rent'
 import { mapPayment } from '../lib/rentals'

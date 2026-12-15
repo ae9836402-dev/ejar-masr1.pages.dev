@@ -2,7 +2,7 @@ import { showVerified } from './promo'
 import {
   collection, doc, getDoc, getDocs, limit, orderBy, query, startAfter, where,
   Timestamp, type DocumentData, type DocumentSnapshot, type QueryConstraint, type QueryDocumentSnapshot,
-} from 'firebase/firestore'
+} from './firestore'
 import { db } from './firebase'
 import { edgeAvailable, fetchEdge, markEdgeDown, revive } from './edgeApi'
 import { isExpired } from './format'

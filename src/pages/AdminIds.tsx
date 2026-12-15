@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { doc, getDoc, setDoc } from '../lib/firestore'
 import { useToast } from '../contexts/ToastContext'
 import { ApiError, apiPost } from '../lib/api'
 import { db } from '../lib/firebase'

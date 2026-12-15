@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as ai from './articleAI'
-import { DEFAULT_ARTICLE_SETTINGS, runArticleCron, writeArticle } from './articleService'
+import { DEFAULT_ARTICLE_SETTINGS, runArticleCron, shiftCursor, writeArticle } from './articleService'
 import { deleteArticle, loadDirectory, readArticle, saveArticle, type ArticleDoc } from './articleStore'
 import { arabicSlug } from './articleText'
 import { makeEnv, useWorld } from '../_tests/harness'
@@ -183,6 +183,22 @@ describe('the scheduler', () => {
     expect((await tick()).published).toBe(1)
     expect((await readArticle(env(), 'مقال-مجدول-فات-وقته'))?.status).toBe('published')
     expect((await readArticle(env(), 'مقال-مجدول-بعد-ساعة'))?.status).toBe('scheduled')
+  })
+})
+
+describe('shiftCursor (the admin edits the topic list while the writer is part-way through)', () => {
+  const T = (...x: string[]) => x.map((topic) => ({ topic }))
+  it('deleting a topic that was already written moves the cursor back, so the next topic is not skipped', () => {
+    // a,b,c written (cursor 3), d is next. Delete b -> list a,c,d,e and the next to write must still be d (index 2).
+    expect(shiftCursor(T('a', 'b', 'c', 'd', 'e'), 3, T('a', 'c', 'd', 'e'))).toBe(2)
+  })
+  it('deleting a topic that is not written yet, or adding topics at the end, leaves the cursor alone', () => {
+    expect(shiftCursor(T('a', 'b', 'c', 'd'), 2, T('a', 'b', 'd'))).toBe(2)
+    expect(shiftCursor(T('a', 'b'), 1, T('a', 'b', 'x', 'y'))).toBe(1)
+  })
+  it('clearing the list resets it; after the first lap (loop mode) the lap counter is untouched', () => {
+    expect(shiftCursor(T('a', 'b', 'c'), 2, [])).toBe(0)
+    expect(shiftCursor(T('a', 'b', 'c'), 5, T('a'))).toBe(5)
   })
 })
 

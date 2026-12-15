@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { deleteDoc, doc, getDoc, updateDoc, writeBatch } from 'firebase/firestore'
+import { deleteDoc, doc, getDoc, updateDoc, writeBatch } from '../lib/firestore'
 import { ar } from '../i18n/ar'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
@@ -67,7 +67,13 @@ export default function Dashboard() {
       await b.commit()
       setUnits((p) => p?.filter((x) => x.id !== u.id) ?? null)
     } catch {
-      await deleteDoc(doc(db, 'units', u.id)).catch(() => toast.err(ar.errors.generic))
+      // The batch fails when the ad never had a contact document (the rule cannot read a missing one). Delete the ad alone, and the contact separately if there is one,
+      // so a phone number is never left behind with no ad.
+      try {
+        await deleteDoc(doc(db, 'units', u.id))
+        await deleteDoc(doc(db, 'contacts', u.id)).catch(() => undefined)
+        setUnits((p) => p?.filter((x) => x.id !== u.id) ?? null)
+      } catch { toast.err(ar.errors.generic) }
     }
   }
 

@@ -37,7 +37,7 @@ export async function requireUser(request: Request, env: Env, opts: { admin?: bo
   if (!token) throw new HttpError(401, 'unauthenticated', 'سجّل دخولك الأول')
   if (!env.FIREBASE_PROJECT_ID || !env.FIREBASE_SERVICE_ACCOUNT) {
     console.error('Missing FIREBASE_PROJECT_ID / FIREBASE_SERVICE_ACCOUNT in Cloudflare env')
-    throw new HttpError(500, 'server-misconfigured', 'إعدادات السيرفر ناقصة (FIREBASE_PROJECT_ID). راجع متغيرات Cloudflare Pages')
+    throw new HttpError(500, 'server-misconfigured', 'الخدمة غير متاحة مؤقتًا، جرّب بعد شوية')
   }
   let uid: string
   try { uid = await verifyIdToken(token, env.FIREBASE_PROJECT_ID) } catch (e) {
@@ -45,7 +45,7 @@ export async function requireUser(request: Request, env: Env, opts: { admin?: bo
     console.error('verifyIdToken failed:', name, e instanceof Error ? e.message : e)
     if (name === 'JWTExpired') throw new HttpError(401, 'token-expired', 'انتهت الجلسة، سجّل دخولك تاني')
     securityEvent(request, 'auth-rejected', { reason: name }) // an expired token is normal; anything else (bad signature, wrong project, garbage) is worth seeing
-    if (name === 'JWTClaimValidationFailed') throw new HttpError(401, 'project-mismatch', 'مشروع Firebase في السيرفر مختلف عن مشروع الموقع. راجع FIREBASE_PROJECT_ID')
+    if (name === 'JWTClaimValidationFailed') throw new HttpError(401, 'project-mismatch', 'تعذر التحقق من الجلسة، سجّل دخولك تاني')
     throw new HttpError(401, 'bad-token', 'تعذر التحقق من الجلسة، سجّل دخولك تاني')
   }
   // Free sign-up means anyone can own accounts; stop one account from draining the database quota through our API (no database cost for this check).

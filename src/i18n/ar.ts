@@ -3,7 +3,7 @@ import { BRAND } from '../lib/brand'
 
 export const ar = {
   brand: BRAND,
-  nav: { home: 'الرئيسية', search: 'ابحث عن وحدة', add: 'أضف وحدتك', login: 'دخول', account: 'حسابي', dashboard: 'لوحة المعلن', admin: 'لوحة الأدمن', logout: 'خروج', compare: 'المقارنة', menu: 'القائمة', rentals: 'إيجاراتي', blog: 'المدونة', adminArticles: 'المقالات' },
+  nav: { home: 'الرئيسية', search: 'ابحث عن وحدة', add: 'أضف وحدتك', login: 'دخول', account: 'حسابي', dashboard: 'لوحة المعلن', admin: 'لوحة الأدمن', logout: 'خروج', compare: 'المقارنة', menu: 'القائمة', rentals: 'إيجاراتي', blog: 'المدونة' },
   theme: { toDark: 'تفعيل الوضع الداكن', toLight: 'تفعيل الوضع الفاتح' },
   common: { loading: 'جاري التحميل…', retry: 'حاول تاني', save: 'حفظ', cancel: 'إلغاء', delete: 'حذف', edit: 'تعديل', back: 'رجوع', more: 'عرض المزيد', all: 'الكل', none: 'بدون', yes: 'نعم', no: 'لا', close: 'إغلاق', confirm: 'تأكيد', search: 'بحث', currency: 'جنيه', empty: 'مفيش حاجة هنا لسه', required: 'الحقل ده مطلوب' },
   errors: {
@@ -61,7 +61,7 @@ export const ar = {
     validUntil: 'ساري حتى', expired: 'انتهت مدة الإعلان', expiredPublic: 'الإعلان ده لم يعد متاحًا.', rented: 'الوحدة اتأجرت', hidden: 'الإعلان مخفي', removed: 'الإعلان اتحذف',
     broker: 'سمسار', verified: 'موثّق', owner: 'مالك', description: 'الوصف', amenities: 'المرافق', location: 'الموقع', address: 'العنوان',
     reveal: 'عرض بيانات التواصل', revealing: 'جاري الكشف…', loginToReveal: 'سجّل دخولك عشان تشوف بيانات التواصل', call: 'اتصل', whatsapp: 'واتساب', remaining: 'المتبقي من حدك اليومي:',
-    limitReached: 'وصلت للحد اليومي لكشف بيانات التواصل. جرّب بكرة.', favorite: 'أضف للمفضلة', unfavorite: 'شيل من المفضلة', share: 'مشاركة', shareWa: 'مشاركة على واتساب', compare: 'قارن', inCompare: 'في المقارنة', removeCompare: 'شيل من المقارنة', addedCompare: 'اتضافت للمقارنة', removedCompare: 'اتشالت من المقارنة', report: 'بلّغ عن الإعلان',
+    limitReached: 'وصلت للحد اليومي لكشف بيانات التواصل. جرّب بكرة.', favorite: 'أضف للمفضلة', unfavorite: 'شيل من المفضلة', share: 'مشاركة', shareWa: 'مشاركة على واتساب', compare: 'قارن', removeCompare: 'شيل من المقارنة', addedCompare: 'اتضافت للمقارنة', removedCompare: 'اتشالت من المقارنة', report: 'بلّغ عن الإعلان',
     safetyHint: 'متدفعش أي مبلغ قبل المعاينة والتأكد من العقد.', similar: 'وحدات مشابهة', views: 'مشاهدة', copied: 'اتنسخ الرابط', noMap: 'المعلن ماحطش دبوس على الخريطة',
   },
   report: { title: 'بلّغ عن الإعلان', reason: 'السبب', note: 'ملاحظات (اختياري)', send: 'إرسال البلاغ', sent: 'وصلنا بلاغك، شكرًا.', exists: 'انت بلّغت عن الإعلان ده قبل كده.', login: 'سجّل دخولك عشان تبلّغ' },
@@ -75,7 +75,6 @@ export const ar = {
   account: {
     title: 'حسابي', favorites: 'المفضلة', saved: 'عمليات البحث المحفوظة', notifications: 'إشعاراتي', profile: 'بياناتي',
     favEmpty: 'لسه مفيش وحدات في المفضلة.', savedEmpty: 'لسه مفيش عمليات بحث محفوظة. احفظ بحث من صفحة البحث.', notifEmpty: 'مفيش إشعارات.', open: 'فتح البحث', markRead: 'تحديد كمقروء', accountType: 'نوع الحساب', saveProfile: 'حفظ التغييرات', profileSaved: 'اتحفظت بياناتك.',
-    newMatches: 'وحدات جديدة مطابقة لبحثك',
   },
   dash: {
     title: 'لوحة المعلن', add: 'إضافة وحدة', empty: 'لسه ماضفتش وحدات.', views: 'مشاهدات', reveals: 'مرات كشف التواصل', status: 'الحالة', actions: 'إجراءات',
@@ -109,7 +108,7 @@ export const ar = {
     title: 'لوحة الأدمن', tabs: { stats: 'إحصائيات', settings: 'الإعدادات', design: 'المظهر', units: 'الإعلانات', users: 'المستخدمين', reports: 'البلاغات', locations: 'المواقع', audit: 'سجل العمليات' },
     denied: 'الصفحة دي للأدمن فقط.', saved: 'اتحفظت الإعدادات.', imagesMin: 'أقل عدد صور', imagesMax: 'أقصى عدد صور', adDays: 'مدة الإعلان الافتراضية (بالأيام، 0 = بدون انتهاء)', revealLimit: 'حد كشف التواصل اليومي لكل مستخدم', trackViews: 'تتبع المشاهدات (بيستهلك كتابات من الحصة المجانية)',
     unitTypes: 'أنواع الوحدات', amenities: 'المرافق', label: 'الاسم', plural: 'الجمع', addItem: 'إضافة', applyExisting: 'تطبيق المدة الجديدة على الإعلانات الحالية اللي على المدة الافتراضية؟',
-    unitsSearch: 'ابحث برقم الإعلان', unitsLatest: 'أحدث الإعلانات', hide: 'إخفاء', unhide: 'إظهار', remove: 'حذف (soft)', setDuration: 'تغيير المدة', noExpiry: 'بدون انتهاء', until: 'ينتهي في',
+    unitsSearch: 'ابحث برقم الإعلان', hide: 'إخفاء', unhide: 'إظهار', remove: 'حذف (soft)', setDuration: 'تغيير المدة', noExpiry: 'بدون انتهاء', until: 'ينتهي في',
     usersSearch: 'ابحث بالإيميل', ban: 'حظر', unban: 'فك الحظر', verify: 'منح شارة موثّق', unverify: 'سحب الشارة', makeAdmin: 'ترقية لأدمن', makeUser: 'تحويل لمستخدم', deleteUser: 'حذف المستخدم',
     reportsEmpty: 'مفيش بلاغات.', rNew: 'جديد', rReview: 'قيد المراجعة', rDone: 'تم', locationsHint: 'البيانات الأساسية من مجموعة بيانات مفتوحة (محافظات ومراكز/أقسام). القرى والأحياء بتتضاف من هنا.',
     designTitle: 'مظهر الموقع', designHint: 'اختار التصميم اللي يظهر لكل زوار الموقع: الصفحة الرئيسية والبحث والإعلانات والمدونة وكل الصفحات. أول ما تختار بتشوف المعاينة على الموقع كله قبل ما تحفظ.',
@@ -128,17 +127,3 @@ export const ar = {
   footer: { rights: BRAND, about: 'من نحن', terms: 'الشروط', privacy: 'الخصوصية', safety: 'نصايح أمان', contact: 'تواصل معنا', blog: 'المدونة', disclaimer: 'الموقع وسيط عرض وتحصيل للإيجار. عقد الإيجار نفسه بين المالك والمستأجر.' },
   notFound: { title: 'الصفحة مش موجودة', text: 'الرابط ده غلط أو اتشال.', home: 'ارجع للرئيسية' },
 } as const
-
-type Dict = typeof ar
-
-/** Look up a dotted key. Unknown keys return the key itself so missing strings are visible. */
-export function t(key: string): string {
-  let cur: unknown = ar
-  for (const part of key.split('.')) {
-    if (typeof cur !== 'object' || cur === null || !(part in cur)) return key
-    cur = (cur as Record<string, unknown>)[part]
-  }
-  return typeof cur === 'string' ? cur : key
-}
-
-export type { Dict }

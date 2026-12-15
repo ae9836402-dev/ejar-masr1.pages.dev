@@ -113,6 +113,18 @@ describe('POST /api/reveal: a verified email is required to see a phone number',
     ready(); w.db.external = () => new Response('boom', { status: 503 })
     expect((await reveal()).status).toBe(403)
   })
+  it('a member found verified is not looked up again on every new reveal (10 minutes), but IS asked again afterwards', async () => {
+    const OTHER_UNIT = 'unitBBBBBB0002'
+    ready(); seedUnit(w.db, { id: OTHER_UNIT }); w.db.seed(`contacts/${OTHER_UNIT}`, { ownerId: OWNER, phone: '01011112222', whatsapp: '' })
+    const lookups = () => w.db.externalCalls.filter((c) => c.url.includes('accounts:lookup')).length
+    expect((await reveal(TENANT, UNIT)).status).toBe(200)
+    expect((await reveal(TENANT, OTHER_UNIT)).status).toBe(200) // a different, new reveal
+    expect(lookups()).toBe(1) // the second one did not call Firebase Auth again
+    vi.setSystemTime(new Date(Date.now() + 11 * 60_000))
+    seedUnit(w.db, { id: 'unitCCCCCC0003' }); w.db.seed('contacts/unitCCCCCC0003', { ownerId: OWNER, phone: '01033334444', whatsapp: '' })
+    expect((await reveal(TENANT, 'unitCCCCCC0003')).status).toBe(200)
+    expect(lookups()).toBe(2) // after the memory expired it asks again
+  })
   it('re-opening a number already revealed today needs no new lookup', async () => {
     ready(); expect((await reveal()).status).toBe(200)
     w.db.resetCounters(); w.db.external = lookup(false)

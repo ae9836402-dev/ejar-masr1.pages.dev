@@ -1,4 +1,4 @@
-import { setDoc, doc, serverTimestamp } from 'firebase/firestore'
+import { setDoc, doc, serverTimestamp } from './firestore'
 import { db } from './firebase'
 import { isExpired } from './format'
 import { isMuted } from './notif'

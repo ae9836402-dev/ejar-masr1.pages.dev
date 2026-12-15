@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { doc, getDoc, setDoc } from '../lib/firestore'
 import { EMPTY_SYSTEM, normalizeSystem, type SystemSettings } from '../../functions/_lib/systemCore'
 import { useToast } from '../contexts/ToastContext'
 import { ApiError, apiPost } from '../lib/api'

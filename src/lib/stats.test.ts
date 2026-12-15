@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const count = vi.fn().mockResolvedValue({ data: () => ({ count: 7 }) })
 vi.mock('./firebase', () => ({ db: {} }))
-vi.mock('firebase/firestore', () => ({ collection: vi.fn(), query: vi.fn(), where: vi.fn(), getCountFromServer: (...a: unknown[]) => count(...a), Timestamp: { fromMillis: (n: number) => n } }))
+vi.mock('./firestore', () => ({ collection: vi.fn(), query: vi.fn(), where: vi.fn(), getCount: (...a: unknown[]) => count(...a), Timestamp: { fromMillis: (n: number) => n } }))
 
 import { activeUnitCount } from './stats'
 import { resetEdge } from './edgeApi'

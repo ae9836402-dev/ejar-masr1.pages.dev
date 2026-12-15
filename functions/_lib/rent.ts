@@ -12,6 +12,9 @@ export interface Limits { maxMonths: number; cycles: number[] }
 const DEFAULT_LIMITS: Limits = { maxMonths: MAX_MONTHS, cycles: [...CYCLES] }
 export type TermsResult = { ok: true; endDate: string; total: number; schedule: ScheduleItem[] } | { ok: false; message: string }
 
+/** A phone number as typed: digits, +, spaces, 8 to 20 characters. One definition for the browser form and the server check. */
+export const PHONE_RE = /^[0-9+ ]{8,20}$/
+
 export function parseYmd(s: unknown): { y: number; m: number; d: number } | null {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null
   const y = Number(s.slice(0, 4)), m = Number(s.slice(5, 7)), d = Number(s.slice(8, 10))

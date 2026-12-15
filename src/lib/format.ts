@@ -27,4 +27,4 @@ export function toWhatsAppNumber(raw: string): string {
   return n
 }
 
-export const PHONE_RE = /^[0-9+ ]{8,20}$/
+export { PHONE_RE } from '../../functions/_lib/rent'

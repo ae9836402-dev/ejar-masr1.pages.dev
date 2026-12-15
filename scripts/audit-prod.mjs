@@ -7,15 +7,10 @@ import { spawnSync } from 'node:child_process'
 const EXPIRES = '2027-03-01'
 
 // Reviewed packages (see "نتيجة npm audit" in docs/SECURITY-REVIEW.md):
-// - websocket-driver chain: only used by Realtime Database in Node; the site never imports firebase/database.
-// - @grpc/grpc-js chain: loaded by Firestore in Node only (e.g. rules tests), the browser build uses the web transport.
-// - react-router chain: the site does not use redirect() or react-router SSR; all navigate() targets are internal.
-const ACCEPTED = new Set([
-  'websocket-driver', 'faye-websocket', '@firebase/database', '@firebase/database-compat',
-  '@grpc/grpc-js', '@firebase/firestore', '@firebase/firestore-compat',
-  'firebase',
-  'react-router', 'react-router-dom', '@remix-run/router',
-])
+// - @grpc/grpc-js chain (firebase, @firebase/firestore, @firebase/firestore-compat): loaded by Firestore in Node only (e.g. the rules tests); the browser build
+//   uses the web transport, so none of it is in the deployed bundle (checked: no grpc/websocket-driver in dist/).
+// Keep this list as short as the current report: a package that no longer appears must not stay exempt, or a FUTURE advisory on it would be silently accepted.
+const ACCEPTED = new Set(['@grpc/grpc-js', '@firebase/firestore', '@firebase/firestore-compat', 'firebase'])
 
 const RANK = { info: 0, low: 1, moderate: 2, high: 3, critical: 4 }
 

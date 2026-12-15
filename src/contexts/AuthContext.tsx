@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
-  GoogleAuthProvider, browserPopupRedirectResolver, createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail,
+  browserPopupRedirectResolver, createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail,
   sendEmailVerification, signInWithEmailAndPassword, signInWithPopup, signOut as fbSignOut, updateProfile, type User,
 } from 'firebase/auth'
-import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc } from 'firebase/firestore'
+import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc } from '../lib/firestore'
 import { auth, db, googleProvider } from '../lib/firebase'
 import { detachForSignOut } from '../lib/push'
 import type { AccountType, UserDoc } from '../lib/types'
@@ -70,14 +70,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(u)
     if (!u) { setProfile(null); setFavorites(new Set()); setLoading(false); return }
     setLoading(true)
+    // The profile decides what the page may show, so `loading` ends with it. The saved-ads list only fills in the hearts: it is asked at the same moment (not after the
+    // profile) and nothing waits for it. (It used to run after the profile, and every protected page waited for both, one request after the other.)
     ensureProfile(u)
-      .then(async (p) => {
-        setProfile(p)
-        const fav = await getDocs(collection(db, 'users', u.uid, 'favorites')).catch(() => null)
-        setFavorites(new Set(fav?.docs.map((d) => d.id) ?? []))
-      })
+      .then((p) => setProfile(p))
       .catch(() => setProfile(null))
       .finally(() => setLoading(false))
+    getDocs(collection(db, 'users', u.uid, 'favorites'))
+      .then((fav) => { if (auth.currentUser?.uid === u.uid) setFavorites(new Set(fav.docs.map((d) => d.id))) }) // ignore the answer if somebody else signed in meanwhile
+      .catch(() => undefined) // a brand-new account has no profile yet (the rules may refuse) and no favourites: the hearts simply start empty
   }), [])
 
   const refreshProfile = useCallback(async () => {
@@ -123,5 +124,3 @@ export function useAuth(): AuthState {
   if (!v) throw new Error('useAuth outside AuthProvider')
   return v
 }
-
-export { GoogleAuthProvider }

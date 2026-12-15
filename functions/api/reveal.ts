@@ -3,7 +3,7 @@ import { commitGuarded, getDocument, type Write } from '../_lib/firestore'
 import { HttpError, errorResponse, json, readJson, requireUser } from '../_lib/http'
 import { cairoDayKey, isExpiredDate, isValidDocId } from '../_lib/logic'
 import { activePlan, revealLimitFor } from '../_lib/promo'
-import { emailVerifiedOf } from '../_lib/referral'
+import { emailVerifiedRecently } from '../_lib/referral'
 
 const DEFAULT_LIMIT = 20
 // Accounts younger than 24 h get a smaller allowance: a real new user reveals a handful of numbers, a scraper wants hundreds, and creating
@@ -34,28 +34,28 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const { unitId } = await readJson<{ unitId?: unknown }>(request)
     if (!isValidDocId(unitId)) throw new HttpError(400, 'bad-id', 'رقم الإعلان غير صحيح')
 
-    const unit = await getDocument(env, `units/${unitId}`)
+    // Everything this request needs is read at the same moment (they do not depend on each other), instead of one round trip after another.
+    // The checks below still run in the same order, so the answers for a bad request are unchanged.
+    const day = cairoDayKey()
+    const logPath = `revealLogs/${user.uid}_${unitId}_${day}`
+    const counterPath = `revealCounts/${user.uid}_${day}`
+    const [unit, already, counter, contacts, base] = await Promise.all([
+      getDocument(env, `units/${unitId}`), getDocument(env, logPath), getDocument(env, counterPath), getDocument(env, `contacts/${unitId}`), dailyLimit(env),
+    ])
     if (!unit || unit.data.status !== 'active') throw new HttpError(404, 'not-found', 'الإعلان غير متاح')
     if (isExpiredDate(unit.data.expiresAt)) throw new HttpError(410, 'expired', 'انتهت مدة الإعلان')
 
-    const day = cairoDayKey()
     const created = user.data.createdAt instanceof Date ? user.data.createdAt.getTime() : 0
     const isNew = created > 0 && Date.now() - created < NEW_ACCOUNT_MS
-    const base = await dailyLimit(env)
     // A member with a paid plan (broker subscription) gets the plan's higher daily limit, and is not held to the new-account allowance.
     const limit = activePlan(user.data) ? revealLimitFor(user.data, base) : isNew ? Math.min(NEW_ACCOUNT_LIMIT, base) : base
-    const logPath = `revealLogs/${user.uid}_${unitId}_${day}`
-    const counterPath = `revealCounts/${user.uid}_${day}`
-    const already = await getDocument(env, logPath)
-    const counter = await getDocument(env, counterPath)
     const used = Number(counter?.data.count ?? 0)
 
     // Phone numbers are only for members whose email is really theirs: making accounts is free, so without this one script could register a thousand and read every number.
     // Checked only for a NEW reveal (re-opening one already revealed today costs nothing), and Google sign-in accounts are verified already.
-    if (!already && !(await emailVerifiedOf(env, user.uid))) throw new HttpError(403, 'email-unverified', 'فعّل إيميلك الأول عشان تشوف رقم المعلن. بعتنالك رابط التفعيل لما سجّلت، افتحه وبعدين حدّث الصفحة.')
+    if (!already && !(await emailVerifiedRecently(env, user.uid))) throw new HttpError(403, 'email-unverified', 'فعّل إيميلك الأول عشان تشوف رقم المعلن. بعتنالك رابط التفعيل لما سجّلت، افتحه وبعدين حدّث الصفحة.')
     if (!already && used >= limit) throw new HttpError(429, 'limit', 'وصلت للحد اليومي لكشف بيانات التواصل')
 
-    const contacts = await getDocument(env, `contacts/${unitId}`)
     if (!contacts) throw new HttpError(404, 'no-contact', 'بيانات التواصل غير متاحة')
 
     if (!already) {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { collection, deleteDoc, doc, getDocs, updateDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDocs, updateDoc } from '../lib/firestore'
 import { ar } from '../i18n/ar'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'

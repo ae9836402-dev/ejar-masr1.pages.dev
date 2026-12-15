@@ -30,6 +30,11 @@ service cloud.firestore {
         && (!('deposit' in d) || d.deposit == null || (d.deposit is number && d.deposit >= 0 && d.deposit <= 10000000))
         && (d.lat == null || (d.lat is number && d.lat >= 21.5 && d.lat <= 32 && d.lng is number && d.lng >= 24.5 && d.lng <= 37));
     }
+    // The ONLY fields the ad form writes. Anything else (junk, huge blobs, fields the server trusts) is refused on create and on owner edits.
+    function unitFields() {
+      return ['title', 'description', 'typeId', 'typeName', 'rentType', 'price', 'deposit', 'depositMode', 'governorateId', 'governorateName', 'areaId', 'areaName',
+        'localityId', 'localityName', 'address', 'lat', 'lng', 'rooms', 'bathrooms', 'area', 'floor', 'furnished', 'amenities', 'studentHousing', 'audience', 'images'];
+    }
     function validContacts(c) {
       return c.phone is string && c.phone.matches('^[0-9+ ]{8,20}$')
         && c.whatsapp is string && (c.whatsapp == '' || c.whatsapp.matches('^[0-9+ ]{8,20}$'));
@@ -121,6 +126,7 @@ service cloud.firestore {
     match /units/{id} {
       allow read: if true;
       allow create: if isActiveUser() && validUnit(request.resource.data)
+        && request.resource.data.keys().hasOnly(unitFields().concat(['ownerId', 'ownerName', 'ownerType', 'ownerVerified', 'ownerPlanUntil', 'status', 'hiddenByAdmin', 'durationMode', 'createdAt', 'updatedAt', 'expiresAt']))
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.status == 'active'
         && request.resource.data.hiddenByAdmin == false
@@ -135,6 +141,7 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (isActiveUser() && resource.data.ownerId == request.auth.uid
           && resource.data.status != 'removed'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(unitFields().concat(['ownerName', 'ownerType', 'status', 'updatedAt']))
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'createdAt', 'expiresAt', 'durationMode', 'ownerVerified', 'hiddenByAdmin', 'lockedUntil', 'rentedUntil', 'rentedLeaseId', 'featuredUntil', 'featuredScope', 'ownerPlanUntil'])
           && !(lockedNow() && request.resource.data.status != resource.data.status)
           && request.resource.data.status in ['active', 'hidden', 'rented']
@@ -202,6 +209,9 @@ service cloud.firestore {
     match /reports/{id} {
       allow create: if isActiveUser()
         && id == request.auth.uid + '_' + request.resource.data.unitId
+        && request.resource.data.keys().hasOnly(['unitId', 'unitTitle', 'reporterId', 'reason', 'note', 'status', 'createdAt'])
+        && request.resource.data.unitId is string && request.resource.data.unitId.size() <= 64
+        && (!('unitTitle' in request.resource.data) || (request.resource.data.unitTitle is string && request.resource.data.unitTitle.size() <= 120))
         && request.resource.data.reporterId == request.auth.uid
         && request.resource.data.status == 'new'
         && request.resource.data.reason in ['unavailable', 'wrong-info', 'scam', 'duplicate', 'other']

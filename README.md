@@ -62,7 +62,7 @@ npm run dev
 
 ## حل المشاكل الشائعة
 - **403 permission-denied على `units`**: القواعد مش منشورة. نفّذ `firebase use ejar-masr-5301c && firebase deploy --only firestore:rules,firestore:indexes`.
-- **"انتهت الجلسة" أو 401 عند رفع الصور**: افتح `https://ejar-masr1.pages.dev/api/health`. كل القيم لازم `true` و`serviceAccount: "ok"` و`projectMatches: true`. لو لأ، صلّح المتغيرات في Cloudflare (Production) وأعد النشر (Redeploy).
+- **"انتهت الجلسة" أو 401 عند رفع الصور**: افتح `https://ejar-masr1.pages.dev/api/health`. لازم يظهر `serviceAccount: "ok"` و`projectMatches: true` (وحالة باقي المتغيرات من لوحة الأدمن > النظام). لو لأ، صلّح المتغيرات في Cloudflare (Production) وأعد النشر (Redeploy).
 - **400 على signInWithPassword**: بريد/كلمة سر غلط، أو Email/Password مش مفعّل في Firebase Authentication.
 - تحذير `Cross-Origin-Opener-Policy` مع تسجيل الدخول بجوجل: عادي ومبيأثرش.
 

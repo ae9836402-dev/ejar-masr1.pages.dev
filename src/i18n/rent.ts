@@ -12,7 +12,7 @@ export const rt = {
   pay: { due: 'مستحق', pending: 'قيد المعالجة', paid: 'مدفوع', failed: 'فشلت العملية', cancelled: 'ملغي', refunded: 'مسترد' },
   payNow: 'ادفع دلوقتي', paying: 'جاري التحويل للدفع…', cancelReq: 'إلغاء الطلب', cancelLease: 'إلغاء العقد',
   confirmCancel: 'متأكد إنك عايز تلغي؟', period: 'عن الفترة', paidAt: 'اتدفع في', owner: 'المالك', tenant: 'المستأجر',
-  notConfigured: 'الدفع الإلكتروني لسه مش مفعّل. كلّم إدارة الموقع.',
+  
   // owner
   ownerTitle: 'طلبات الإيجار والدفعات', accept: 'قبول', reject: 'رفض', endLease: 'إنهاء العقد', confirmEnd: 'هتنهي العقد وتلغي الأقساط غير المدفوعة. متأكد؟',
   tenantPhone: 'تليفون المستأجر', received: 'اتدفع', toReceive: 'مستحق لك', payout: 'التحويل', payoutNone: '—', payoutPending: 'في انتظار التحويل', payoutPaid: 'اتحوّل لك',
@@ -25,7 +25,7 @@ export const rt = {
   // result
   resultTitle: 'نتيجة الدفع', resultPaid: 'تم الدفع بنجاح ✓', resultPending: 'الدفع قيد التأكيد. هيظهر مدفوع خلال دقايق.', resultFailed: 'العملية فشلت. تقدر تحاول تاني.', back: 'رجوع لإيجاراتي', recheck: 'تحديث الحالة',
   // admin
-  adminTitle: 'تحويلات الملّاك', adminEmpty: 'مفيش تحويلات مستنية.', markPaid: 'تم التحويل', ref: 'رقم العملية (اختياري)', net: 'الصافي للمالك', fee: 'عمولة الموقع', noPayout: 'المالك لسه ماضافش بيانات استلام',
+  adminEmpty: 'مفيش تحويلات مستنية.', markPaid: 'تم التحويل', ref: 'رقم العملية (اختياري)', net: 'الصافي للمالك', fee: 'عمولة الموقع', noPayout: 'المالك لسه ماضافش بيانات استلام',
 
   // escrow / move-in
   held: 'محجوزة في الموقع لحد ما المستأجر يأكد الاستلام', escrowNote: 'فلوسك محجوزة في الموقع ومش بتتحول للمالك إلا لما تأكد إنك استلمت الوحدة.',
@@ -37,7 +37,7 @@ export const rt = {
   endsIn: (d: number) => (d > 0 ? `باقي ${d} يوم على نهاية العقد` : d === 0 ? 'العقد بينتهي النهارده' : 'مدة العقد خلصت'),
   startsIn: (d: number) => `العقد بيبدأ بعد ${d} يوم`,
   // reminders
-  remindDays: 'ذكّر المستأجر قبل كل قسط بـ', remindUnit: 'يوم', remindSaved: 'اتحفظ ميعاد التذكير.', remindEvery: (d: number) => `التذكير قبل القسط بـ ${d} يوم`,
+  remindDays: 'ذكّر المستأجر قبل كل قسط بـ', remindUnit: 'يوم', remindSaved: 'اتحفظ ميعاد التذكير.', 
   // deposit
   depositModeLabel: 'طريقة التعامل مع التأمين', depositModeHint: 'بيتدفع مع القسط الأول. بتحدد انت بيرجع إزاي.',
   depositModes: { none: 'بدون تأمين في الموقع (بتتفقوا برّه)', 'held-claim': 'محجوز في الموقع ويرجع للمستأجر آخر العقد إلا لو قدّمت مطالبة والإدارة تحكم', 'held-auto': 'محجوز في الموقع ويرجع للمستأجر كامل آخر العقد (من غير مطالبات)' },
@@ -50,16 +50,16 @@ export const rt = {
   ovTitle: 'ملخص حسابك', ovUnits: 'وحداتك', ovActive: 'معروضة', ovRented: 'مؤجرة', ovHidden: 'مخفية', ovRequests: 'طلبات جديدة', ovLeases: 'عقود شغالة',
   ovReceived: 'اتحوّل لك', ovHeld: 'محجوز في الموقع', ovPending: 'في انتظار التحويل', ovNextDue: 'أقرب قسط', ovDepHeld: 'تأمينات محجوزة', ovMonthly: 'اللي اتدفع حسب الشهر (صافي بعد العمولة)',
   rentedUntil: 'مؤجرة حتى', backOn: 'هترجع للعرض تلقائيًا بعد انتهاء العقد', lockedNote: 'الوحدة مؤجرة من خلال الموقع ومتتفتحش قبل انتهاء المدة.',
-  tenantLabel: 'المستأجر', noneYet: 'لسه مفيش',
+  tenantLabel: 'المستأجر', 
   // admin
   adminPayments: 'المدفوعات', tabSettings: 'إعدادات الدفع', tabPayouts: 'تحويلات الملّاك', tabHeld: 'فلوس محجوزة', tabDeposits: 'التأمينات', tabLeases: 'العقود', tabSweep: 'الفحص اليومي',
   sPaymentsEnabled: 'تفعيل الإيجار والدفع الإلكتروني', sFee: 'عمولة الموقع (٪ من الإيجار، بدون التأمين)', sClaimDays: 'مهلة مطالبة المالك بالتأمين بعد انتهاء العقد (أيام)',
   sMaxMonths: 'أقصى مدة عقد (شهور)', sCycles: 'دورات الدفع المسموحة', sReminder: 'ميعاد التذكير الافتراضي (أيام قبل القسط)', sMaxOpen: 'أقصى عدد طلبات مفتوحة لكل مستأجر', sMoveIn: 'مدة تذكير المستأجر بتأكيد الاستلام (أيام)',
   sSaved: 'اتحفظت إعدادات الدفع.', sFeeNote: 'التغيير بيسري على العقود الجديدة فقط. العقود الجارية بتفضل بالنسبة اللي اتحسبت وقت الطلب.',
-  heldTitle: 'فلوس في الحجز (لسه المستأجر ما أكدش الاستلام)', heldEmpty: 'مفيش فلوس محجوزة.', forceRelease: 'تحرير للمالك (قرار إداري)', confirmRelease: 'هتحرر الفلوس للمالك من غير تأكيد المستأجر. متأكد؟', issue: 'فيه بلاغ عدم استلام',
-  depReady: 'تأمينات جاهزة للتسوية', depClaims: 'مطالبات المالك', depSettle: 'تسوية', depToOwnerLabel: 'يتحول للمالك (جنيه) — الباقي يرجع للمستأجر', depRefundAll: 'رد كامل للمستأجر', depTransfers: 'تحويلات تأمين مستنية', depEmpty: 'مفيش حاجة هنا.',
-  depSettled: 'اتسوّى', depMarkDone: 'تم التحويل',
-  leasesTitle: 'كل العقود', endByAdmin: 'إنهاء العقد (إداري)',
+  heldEmpty: 'مفيش فلوس محجوزة.', issue: 'فيه بلاغ عدم استلام',
+  depReady: 'تأمينات جاهزة للتسوية', depSettle: 'تسوية', depToOwnerLabel: 'يتحول للمالك (جنيه) — الباقي يرجع للمستأجر', depRefundAll: 'رد كامل للمستأجر', depTransfers: 'تحويلات تأمين مستنية', depEmpty: 'مفيش حاجة هنا.',
+  depMarkDone: 'تم التحويل',
+  endByAdmin: 'إنهاء العقد (إداري)',
   sweepNow: 'شغّل الفحص الآن', sweepHint: 'بينهي العقود المنتهية ويرجّع وحداتها للعرض ويبعت التذكيرات. بيشتغل تلقائيًا كل يوم من GitHub Actions.', sweepDone: 'خلص الفحص',
   serviceFee: 'رسوم خدمة', requestCancel: 'اطلب إلغاء العقد', cancelRequested: 'طلب الإلغاء قيد المراجعة', cancelReqSent: 'اتبعت طلب الإلغاء للإدارة.',
   cancelConfirm: 'هتبعت طلب إلغاء للإدارة. بعد المراجعة بيتم رد المبلغ حسب سياسة الإلغاء. متأكد؟',
@@ -74,7 +74,7 @@ export const rt = {
   // contract + inspection before payment
   contractTitle: 'قبل الدفع: وقّعوا العقد وعاينوا الوحدة', contractHint: 'قابل الطرف التاني، عاين الوحدة أو المكتب، ووقّعوا العقد فعليًا. بعدها كل طرف يأكد من هنا، والدفع بيتفتح لما الاتنين يأكدوا.',
   contractMine: 'أكدت إن العقد اتوقّع والوحدة اتعاينت', contractBtn: 'وقّعنا العقد وعاينت الوحدة', contractConfirm: 'بتأكيدك بتقول إن العقد اتوقّع فعلًا والوحدة اتعاينت. متأكد؟', contractDone: 'اتسجّل تأكيدك.',
-  contractWaitOther: 'مستنيين الطرف التاني يأكد', contractOtherDone: 'الطرف التاني أكد', contractOpen: 'تم تأكيد توقيع العقد من الطرفين', payLocked: 'الدفع بيتفتح بعد تأكيد الطرفين لتوقيع العقد ومعاينة الوحدة.',
+  contractWaitOther: 'مستنيين الطرف التاني يأكد', contractOtherDone: 'الطرف التاني أكد', payLocked: 'الدفع بيتفتح بعد تأكيد الطرفين لتوقيع العقد ومعاينة الوحدة.',
   requestNote: 'متدفعش حاجة قبل ما تعاين الوحدة أو المكتب وتوقّع العقد مع المالك فعليًا. الدفع بيتفتح بعد ما الطرفين يأكدوا ده.',
   // deposit dispute (between the parties)
   claimOnYou: (a: number) => `المالك بيطلب ${a} جنيه من التأمين`, claimReasonLabel: 'السبب', claimAccept: 'موافق على المطالبة', claimReject: 'مش موافق', claimWithdraw: 'سحب المطالبة', claimAcceptConfirm: 'هتوافق على خصم المبلغ ده من التأمين. متأكد؟',

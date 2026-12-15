@@ -111,7 +111,7 @@ ${rel.articles.length ? `<section><h2>مقالات ممكن تفيدك</h2><div 
   return shell(env, { design: opts.design, title: a.title, description: a.description || excerpt(a.body), canonical: url, body, jsonLd: ld, image: coverUrl, type: 'article', published: published.toISOString(), robots: opts.preview ? 'noindex,nofollow' : undefined, banner: opts.preview ? 'معاينة: المقال لسه غير منشور' : undefined })
 }
 
-export const PAGE_SIZE = 12
+const PAGE_SIZE = 12
 export function renderIndex(env: Env, entries: DirEntry[], page: number, design?: DesignId): string {
   const total = Math.max(1, Math.ceil(entries.length / PAGE_SIZE))
   const p = Math.min(Math.max(1, page), total)

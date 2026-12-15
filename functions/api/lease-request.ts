@@ -1,16 +1,19 @@
 import type { Env } from '../_lib/env'
-import { commitGuarded, getDocument, runQuery } from '../_lib/firestore'
+import { backgroundCommits, getDocument, runQuery } from '../_lib/firestore'
 import { HttpError, errorResponse, json, readJson, requireUser } from '../_lib/http'
 import { cairoDayKey, isExpiredDate, isValidDocId } from '../_lib/logic'
 import { buildTerms, toCents } from '../_lib/rent'
-import { PHONE_RE, depositModeOf, limitsOf, newId, notifyWrite, paySettings, policyRequired } from '../_lib/rentdb'
+import { PHONE_RE } from '../_lib/rent'
+import { depositModeOf, limitsOf, newId, notifyWrite, paySettings, policyRequired } from '../_lib/rentdb'
 
 /**
  * POST /api/lease-request { unitId, startDate, durationMonths?, days?, cycleMonths?, phone, note? }
  * Creates a lease request (status "requested") for the owner to accept or reject. No money moves here.
  * Deposit rules come from the unit (owner's choice); fee, limits and the on/off switch come from the admin settings.
  */
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequestPost: PagesFunction<Env> = async (ctx) => {
+  const { request, env } = ctx
+  const { commitGuarded } = backgroundCommits(ctx) // phone notifications go out after the reply
   try {
     const user = await requireUser(request, env)
     const S = await paySettings(env)
@@ -31,8 +34,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     // All of one tenant's requests pass through this gate document, written below with a precondition: parallel requests (double click, two tabs, a script)
     // all read the same state, but only ONE can commit, so neither the per-unit duplicate check nor the open-requests cap can be raced.
     const gatePath = `leaseGates/${user.uid}`
-    const gate = await getDocument(env, gatePath)
-    const mine = await runQuery(env, { collection: 'leases', where: [{ field: 'tenantId', op: 'EQUAL', value: user.uid }], limit: 100 })
+    const [gate, mine] = await Promise.all([
+      getDocument(env, gatePath),
+      runQuery(env, { collection: 'leases', where: [{ field: 'tenantId', op: 'EQUAL', value: user.uid }], limit: 100 }),
+    ])
     const open = mine.filter((l) => l.data.status === 'requested' || l.data.status === 'active')
     if (open.some((l) => l.data.unitId === b.unitId)) throw new HttpError(409, 'duplicate', 'عندك طلب أو عقد شغال على الوحدة دي بالفعل')
     if (open.length >= S.maxOpenRequests) throw new HttpError(429, 'too-many', 'وصلت للحد الأقصى من الطلبات المفتوحة')
@@ -58,7 +63,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       {
         kind: 'create', path: `leases/${id}`,
         data: {
-          unitId: b.unitId, unitTitle: String(unit.data.title ?? '').slice(0, 120), ownerId, ownerName: String(unit.data.ownerName ?? ''),
+          unitId: b.unitId, unitTitle: String(unit.data.title ?? '').slice(0, 120), ownerId, ownerName: String(unit.data.ownerName ?? '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 60),
           tenantId: user.uid, tenantName, tenantPhone: phone, note,
           rentType, price, startDate: String(b.startDate), endDate: terms.endDate,
           durationMonths: rentType === 'monthly' ? Number(b.durationMonths) : null,

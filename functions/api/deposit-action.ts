@@ -1,5 +1,5 @@
 import type { Env } from '../_lib/env'
-import { commitGuarded, getDocument, type Write } from '../_lib/firestore'
+import { backgroundCommits, getDocument, type Write } from '../_lib/firestore'
 import { HttpError, errorResponse, json, readJson, requireUser } from '../_lib/http'
 import { cairoDayKey, isValidDocId } from '../_lib/logic'
 import { addDaysYmd } from '../_lib/rent'
@@ -16,7 +16,9 @@ import { notifyWrite, paySettings } from '../_lib/rentdb'
  *  transferred (admin): records that the transfer(s) were made
  * POST /api/deposit-action { leaseId, action, amount?, reason?, note?, ref? }
  */
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequestPost: PagesFunction<Env> = async (ctx) => {
+  const { request, env } = ctx
+  const { commitGuarded } = backgroundCommits(ctx) // phone notifications go out after the reply
   try {
     const b = await readJson<{ leaseId?: unknown; action?: unknown; amount?: unknown; reason?: unknown; note?: unknown; ref?: unknown }>(request)
     const action = String(b.action)

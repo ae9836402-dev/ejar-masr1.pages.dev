@@ -1,4 +1,4 @@
-import { Timestamp } from 'firebase/firestore'
+import { Timestamp } from './firestore'
 import { fmtYmd, mapLease, mapPayment, todayYmd } from './rentals'
 
 describe('mapLease / mapPayment (Firestore document -> typed object)', () => {

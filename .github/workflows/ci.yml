@@ -26,6 +26,7 @@ jobs:
           VITE_FIREBASE_AUTH_DOMAIN: localhost
           VITE_FIREBASE_PROJECT_ID: ci-placeholder
           VITE_FIREBASE_APP_ID: '1:1:web:ci'
+      - run: npm run budget # fails if a first-time visitor would have to download noticeably more than today (see scripts/bundle-budget.mjs)
   audit:
     # Known-vulnerable production dependencies (high and above). Separate job so its result is visible on its own.
     runs-on: ubuntu-latest

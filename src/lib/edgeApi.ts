@@ -1,4 +1,4 @@
-import { Timestamp } from 'firebase/firestore'
+import { Timestamp } from './firestore'
 
 /**
  * Helpers for the public, edge-cached endpoints (/api/units, /api/settings).

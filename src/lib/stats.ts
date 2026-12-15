@@ -1,4 +1,4 @@
-import { collection, getCountFromServer, query, where } from 'firebase/firestore'
+import { collection, getCount, query, where } from './firestore'
 import { db } from './firebase'
 import { edgeAvailable, fetchEdge, markEdgeDown } from './edgeApi'
 
@@ -24,7 +24,7 @@ export async function activeUnitCount(): Promise<number> {
       if (typeof r.total === 'number') n = r.total
     } catch { markEdgeDown() }
   }
-  if (n === null) n = (await getCountFromServer(query(collection(db, 'units'), where('status', '==', 'active')))).data().count
+  if (n === null) n = (await getCount(query(collection(db, 'units'), where('status', '==', 'active')))).data().count
   try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), n })) } catch { /* ignore */ }
   return n
 }

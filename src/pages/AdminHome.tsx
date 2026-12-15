@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { collection, doc, getCountFromServer, getDoc, query, setDoc, where } from 'firebase/firestore'
+import { collection, doc, getCount, getDoc, query, setDoc, where } from '../lib/firestore'
 import { useToast } from '../contexts/ToastContext'
 import { apiPost } from '../lib/api'
 import { db } from '../lib/firebase'
@@ -35,7 +35,7 @@ export default function AdminHome() {
       apiPost<{ settings: Auto }>('/api/articles-admin', { action: 'settings' }),
       apiPost<{ requests: { status: string }[] }>('/api/id-verify', { action: 'list' }),
       apiPost<{ requests: { status: string }[] }>('/api/promo', { action: 'list' }),
-      getCountFromServer(query(collection(db, 'reports'), where('status', '==', 'new'))),
+      getCount(query(collection(db, 'reports'), where('status', '==', 'new'))),
     ])
     const payV = valueOf(pay), promoV = valueOf(promo), idV = valueOf(idSnap), autoS = valueOf(autoRes)?.settings ?? null, repV = valueOf(rep) // a reply without `settings` counts as a failed request, not a crash
     setCounts({ ids: pendingOf(ids), promo: pendingOf(pr), reports: repV ? repV.data().count : null })

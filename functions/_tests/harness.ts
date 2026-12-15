@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, vi } from 'vitest'
 import { createHmac } from 'node:crypto'
 import type { Env } from '../_lib/env'
+import { resetVerifiedCache } from '../_lib/referral'
 import { FakeFirestore } from './fakeFirestore'
 
 /** Fixed "now": 12:00 in Cairo (UTC+2 on this date), so Cairo day = UTC day and nothing can roll over mid-test. */
@@ -54,6 +55,7 @@ export function useWorld(): World {
     vi.setSystemTime(new Date(clock))
     w.db = new FakeFirestore()
     w.env = makeEnv()
+    resetVerifiedCache() // in-memory caches must not leak from one test into the next
     restore = w.db.install()
   })
   afterEach(() => { clock = Math.max(clock, Date.now()); restore(); vi.useRealTimers() })
@@ -63,6 +65,9 @@ export function useWorld(): World {
 export interface CallOpts { method?: string; path?: string; token?: string; body?: unknown; rawBody?: string; headers?: Record<string, string>; query?: string; params?: Record<string, string | string[]> }
 
 /** Invokes a Pages Function exactly as the platform would (a real Request in, a real Response out). */
+/** How many pieces of work the last call() handed to waitUntil (to prove something runs after the reply). */
+export let lastBackgroundCount = 0
+
 export async function call(handler: Handler, env: Env, o: CallOpts = {}): Promise<{ res: Response; status: number; json: Record<string, unknown>; text: string }> {
   const headers: Record<string, string> = { ...(o.headers ?? {}) }
   if (o.token) headers.Authorization = `Bearer ${o.token}`
@@ -71,7 +76,12 @@ export async function call(handler: Handler, env: Env, o: CallOpts = {}): Promis
   const request = new Request(`https://site.test${o.path ?? '/api/x'}${o.query ?? ''}`, {
     method: o.method ?? 'POST', headers, body: hasBody ? (o.rawBody ?? JSON.stringify(o.body)) : undefined,
   })
-  const res = await handler({ request, env, params: o.params ?? {} } as unknown as Parameters<Handler>[0])
+  // Like Pages: work handed to waitUntil continues after the response. It is awaited below, before the test looks at the result.
+  const background: Promise<unknown>[] = []
+  const waitUntil = (p: Promise<unknown>): void => { background.push(p) }
+  const res = await handler({ request, env, params: o.params ?? {}, waitUntil } as unknown as Parameters<Handler>[0])
+  lastBackgroundCount = background.length
+  await Promise.all(background)
   const text = await res.clone().text()
   let json: Record<string, unknown> = {}
   try { json = JSON.parse(text) as Record<string, unknown> } catch { /* not JSON */ }

@@ -1,4 +1,4 @@
-import { Timestamp, addDoc, collection, doc, getDocs, serverTimestamp, updateDoc } from 'firebase/firestore'
+import { Timestamp, addDoc, collection, doc, getDocs, serverTimestamp, updateDoc } from './firestore'
 import { db } from './firebase'
 import { isMuted } from './notif'
 import { paramsToFilters, searchUnits } from './units'
@@ -18,8 +18,8 @@ export async function checkSavedSearches(uid: string): Promise<void> {
     const data = d.data()
     const last = data.lastCheckedAt instanceof Timestamp ? data.lastCheckedAt.toDate() : new Date(0)
     if (Date.now() - last.getTime() < CHECK_EVERY_MS) continue
-    const { filters, sort } = paramsToFilters(new URLSearchParams(String(data.query ?? '')))
-    const page = await searchUnits(filters, sort === 'newest' ? 'newest' : 'newest', null, 12)
+    const { filters } = paramsToFilters(new URLSearchParams(String(data.query ?? '')))
+    const page = await searchUnits(filters, 'newest', null, 12) // always newest first: "new since the last check" only makes sense in that order
     const fresh = page.items.filter((u) => u.createdAt && u.createdAt > last && u.ownerId !== uid)
     if (fresh.length) {
       await addDoc(collection(db, 'users', uid, 'notifications'), {

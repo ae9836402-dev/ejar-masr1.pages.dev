@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Timestamp, collection, doc, getDoc, getDocs, limit, orderBy, query, where } from 'firebase/firestore'
+import { Timestamp, collection, doc, getDoc, getDocs, limit, orderBy, query, where } from '../lib/firestore'
 import { useAuth } from '../contexts/AuthContext'
 import { db } from '../lib/firebase'
 import { apiPost } from '../lib/api'

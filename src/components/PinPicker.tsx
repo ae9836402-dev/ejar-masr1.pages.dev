@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { EGYPT_CENTER, FALLBACK_TILES, geocodeUrl, googleMapsUrl, inEgypt, parseGeocode, tilesFor, toPin, type Pin, type Place } from '../lib/mapUtils'
+import { EGYPT_CENTER, TILES, geocodeUrl, googleMapsUrl, inEgypt, parseGeocode, toPin, type Pin, type Place } from '../lib/mapUtils'
 
 export type { Pin }
-export { inEgypt }
 
 const PIN_ICON_HTML = '<span style="font-size:32px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))">📍</span>'
 type Place_ = (p: Pin, zoom?: number) => void
@@ -28,15 +27,8 @@ export function PinPicker({ value, onChange, readOnly = false, height = 280 }: {
 
   useEffect(() => {
     if (!el.current) return
-    const isDark = () => document.documentElement.classList.contains('dark')
     const map = L.map(el.current, { scrollWheelZoom: !readOnly }).setView(value ? [value.lat, value.lng] : EGYPT_CENTER, value ? 17 : 6)
-    const t = tilesFor(isDark())
-    const tiles = L.tileLayer(t.url, { attribution: t.attribution, maxZoom: t.maxZoom, subdomains: t.subdomains }).addTo(map)
-    let errors = 0
-    let fellBack = false
-    tiles.on('tileerror', () => { errors += 1; if (errors >= 3 && !fellBack) { fellBack = true; tiles.setUrl(FALLBACK_TILES.url) } })
-    const theme = new MutationObserver(() => { if (!fellBack) tiles.setUrl(tilesFor(isDark()).url) })
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    L.tileLayer(TILES.url, { attribution: TILES.attribution, maxZoom: TILES.maxZoom, subdomains: TILES.subdomains }).addTo(map)
     L.control.scale({ imperial: false }).addTo(map)
     if (readOnly) { map.on('click focus', () => map.scrollWheelZoom.enable()); map.on('mouseout', () => map.scrollWheelZoom.disable()) } // never trap the page scroll
 
@@ -61,7 +53,7 @@ export function PinPicker({ value, onChange, readOnly = false, height = 280 }: {
       last = p; setNote(null); cb.current?.(p)
     }
     if (!readOnly) map.on('click', (e: L.LeafletMouseEvent) => placeRef.current(toPin(e.latlng.lat, e.latlng.lng)))
-    return () => { theme.disconnect(); map.remove(); mapRef.current = null; markerRef.current = null; placeRef.current = () => undefined }
+    return () => { map.remove(); mapRef.current = null; markerRef.current = null; placeRef.current = () => undefined }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readOnly])
 

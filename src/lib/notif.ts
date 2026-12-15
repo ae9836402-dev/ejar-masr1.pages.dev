@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Timestamp, collection, doc, getCountFromServer, getDoc, query, setDoc, where, type DocumentData } from 'firebase/firestore'
+import { Timestamp, collection, doc, getCount, getDoc, query, setDoc, where, type DocumentData } from './firestore'
 import { db } from './firebase'
 import { categoryOf, MUTABLE, type NotifCategory } from '../../functions/_lib/notifCategory'
 import type { AppNotification } from './types'
@@ -38,7 +38,7 @@ export function useUnreadCount(uid: string | undefined): number {
   const refresh = useCallback(async () => {
     if (!uid) { setN(0); return }
     try {
-      const c = (await getCountFromServer(query(collection(db, 'users', uid, 'notifications'), where('read', '==', false)))).data().count
+      const c = (await getCount(query(collection(db, 'users', uid, 'notifications'), where('read', '==', false)))).data().count
       setN(c)
       const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> }
       if (c > 0) void nav.setAppBadge?.(c).catch(() => undefined); else void nav.clearAppBadge?.().catch(() => undefined)

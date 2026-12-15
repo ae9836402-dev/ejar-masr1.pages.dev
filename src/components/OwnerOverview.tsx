@@ -35,7 +35,8 @@ export function OwnerOverview({ units, data }: { units: Unit[]; data: RentalsDat
   const unitsHidden = units.filter((u) => u.status === 'hidden').length
 
   const byMonth = new Map<string, number>()
-  for (const p of pays) if (p.status === 'paid' && p.paidAt) { const k = p.paidAt.toISOString().slice(0, 7); byMonth.set(k, (byMonth.get(k) ?? 0) + p.netCents / 100) }
+  // Months are Cairo months: UTC would put a payment made just after midnight on the 1st into the previous month.
+  for (const p of pays) if (p.status === 'paid' && p.paidAt) { const k = p.paidAt.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }).slice(0, 7); byMonth.set(k, (byMonth.get(k) ?? 0) + p.netCents / 100) }
   const months = [...byMonth.entries()].sort().slice(-6)
   const max = Math.max(1, ...months.map(([, v]) => v))
 

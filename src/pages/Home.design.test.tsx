@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 
 vi.mock('../lib/firebase', () => ({ db: {}, auth: {}, firebaseConfigured: true, googleProvider: {} }))
-vi.mock('firebase/firestore', () => ({ collection: vi.fn(), query: vi.fn(), where: vi.fn(), getCountFromServer: vi.fn().mockResolvedValue({ data: () => ({ count: 12 }) }) }))
+vi.mock('../lib/firestore', () => ({ collection: vi.fn(), query: vi.fn(), where: vi.fn(), getCount: vi.fn().mockResolvedValue({ data: () => ({ count: 12 }) }) }))
 vi.mock('../lib/units', () => ({ latestUnits: vi.fn().mockResolvedValue([]) }))
 vi.mock('../lib/settingsStore', async () => {
   const { DEFAULT_SETTINGS } = await import('../lib/defaultSettings')

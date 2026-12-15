@@ -1,7 +1,7 @@
 import { renderArticle, renderNotFound } from '../_lib/articlePages'
 import { loadDirectory, readArticle } from '../_lib/articleStore'
 import { siteDesign } from '../_lib/design'
-import { edgeCached } from '../_lib/edgeLimit'
+import { edgeCached, overLimit } from '../_lib/edgeLimit'
 import type { Env } from '../_lib/env'
 import { getSnapshot } from '../_lib/listings'
 import { listingsFor, GOVS } from '../_lib/seo'
@@ -14,7 +14,11 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const notFound = () => new Response(renderNotFound(env, design), { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } })
   if (!slug || slug.length > 90 || /[/\\]/.test(slug)) return notFound()
   try {
+    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
     const page = await edgeCached(`blog:${slug}`, 600, async () => {
+      // Unknown slugs are never cached (so a new article shows up at once), which means every made-up address would cost one database read and the free daily
+      // quota could be drained by anybody. One address may therefore cause at most 60 uncached lookups per 10 minutes; past that it gets the plain 404 without a read.
+      if (await overLimit(`blog-miss:${ip}`, 60, 600)) return { html: null as string | null }
       const a = await readArticle(env, slug)
       if (!a || a.status !== 'published') return { html: null as string | null }
       const [snap, dir] = await Promise.all([getSnapshot(env).catch(() => null), loadDirectory(env)])

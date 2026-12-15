@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { closeLeaseWrites } from './leasing'
-import { PAY_DEFAULTS, PHONE_RE, depositModeOf, limitsOf, newId, normalizePaySettings, splitFee } from './rentdb'
+import { PHONE_RE } from './rent'
+import { PAY_DEFAULTS, depositModeOf, limitsOf, newId, normalizePaySettings, splitFee } from './rentdb'
 import type { Doc } from './firestore'
 
 describe('normalizePaySettings (admin-editable document -> safe values)', () => {

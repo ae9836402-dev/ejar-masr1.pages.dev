@@ -1,7 +1,7 @@
 import { analyzeArticle, minhash, sigSimilarity } from '../_lib/articleQuality'
 import { arabicSlug, isValidSlug, uniqueSlug, youtubeId, type ArticleImage } from '../_lib/articleText'
 import { deleteArticle, loadDirectory, readArticle, saveArticle, type ArticleDoc, type ArticleStatus } from '../_lib/articleStore'
-import { DEFAULT_ARTICLE_SETTINGS, loadSettings, normalizeSettings } from '../_lib/articleService'
+import { DEFAULT_ARTICLE_SETTINGS, loadSettings, normalizeSettings, shiftCursor } from '../_lib/articleService'
 import { clean, fallbackFor, geminiResearch, pickProvider, probeModel, researchPrompt } from '../_lib/articleAI'
 import { renderArticle } from '../_lib/articlePages'
 import { announceArticle } from '../_lib/indexnow'
@@ -140,6 +140,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env: rawEnv }
       case 'settings-save': {
         const cur = await loadSettings(env)
         const next = normalizeSettings({ ...(b.settings as Record<string, unknown>), cursor: cur.settings.cursor, lastRunAt: cur.settings.lastRunAt ? new Date(cur.settings.lastRunAt) : null, lastResult: cur.settings.lastResult, lastError: cur.settings.lastError, dayKey: cur.settings.dayKey, todayCount: cur.settings.todayCount })
+        next.cursor = shiftCursor(cur.settings.topics, cur.settings.cursor, next.topics) // the admin may have deleted topics that were already written
         const data = { ...next, lastRunAt: next.lastRunAt ? new Date(next.lastRunAt) : null }
         await commitGuarded(env, [cur.exists ? { kind: 'upsert', path: 'articleMeta/settings', data } : { kind: 'create', path: 'articleMeta/settings', data }], { 'articleMeta/settings': cur.updateTime })
         return json({ settings: next })

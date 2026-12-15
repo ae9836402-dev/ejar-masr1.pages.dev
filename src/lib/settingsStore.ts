@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
+import { doc, getDoc, setDoc, serverTimestamp } from './firestore'
 import { db } from './firebase'
 import { DEFAULT_SETTINGS } from './defaults'
 import { normalizeDesign } from './designIds'

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { doc, getDoc, setDoc } from '../lib/firestore'
 import { DEFAULT_REFERRAL, FLAG_LABEL, MILESTONES, MILESTONE_LABEL, normalizeReferral, type ReferralSettings } from '../../functions/_lib/referralCore'
 import { useToast } from '../contexts/ToastContext'
 import { ApiError, apiPost } from '../lib/api'

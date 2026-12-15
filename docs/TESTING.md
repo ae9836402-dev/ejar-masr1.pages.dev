@@ -37,15 +37,15 @@ BASE_URL=https://ejar-masr1.pages.dev npx playwright test --grep "@public|@deplo
 ## الـ CI/CD (GitHub Actions)
 
 الملف: `.github/workflows/ci.yml` — بيشتغل على **كل push وكل pull request**:
-`static` (أنواع + lint) ← `unit-integration` ← `rules` ← `e2e` ← `build` ← `security` (npm audit + gitleaks)،
-وبعدهم `deploy` ثم `post-deploy-smoke`. لو أي job فشل، الـ deploy ما بيشتغلش.
+ثلاث jobs: `checks` (أنواع + lint + الاختبارات + build)، `audit` (ثغرات الإنتاج)، `rules` (قواعد Firestore على الـ emulator).
+وملف `security.yml` منفصل (gitleaks على كل تاريخ Git + audit أسبوعي) و`desloppify.yml` (صحة الكود، استشاري). **مفيش job للـ e2e ولا للنشر** (النشر من Cloudflare مباشرة). شغّل الـ e2e يدويًا.
 
 ### منع النشر لو فشل أي اختبار — لازم تختار طريقة (Cloudflare بينشر لوحده افتراضيًا!)
 بما إن Cloudflare Pages مربوط بالـ Git، هو بينشر كل push **بغض النظر عن الاختبارات**. اختار واحدة:
 
 **الطريقة A (الأبسط، من غير أي مفاتيح):** Branch protection
 1. GitHub → Settings → Branches → Add rule على `main`.
-2. فعّل *Require a pull request before merging* و *Require status checks to pass* واختار الـ jobs: `static`, `unit-integration`, `rules`, `e2e`, `build`, `security`.
+2. فعّل *Require a pull request before merging* و *Require status checks to pass* واختار الـ jobs: `checks`, `audit`, `rules`.
 3. شغّل بـ Pull Requests بس. الكود ما بيوصل `main` (وبالتالي ما بيتنشر) غير بعد ما كل شيء ينجح.
 
 **الطريقة B (النشر من GitHub Actions):**
@@ -56,7 +56,7 @@ BASE_URL=https://ejar-masr1.pages.dev npx playwright test --grep "@public|@deplo
 3. متغيرات السيرفر (Paymob, Firebase service account…) تفضل في Cloudflare كما هي.
 
 ### فحوصات مجانية دورية على الموقع المنشور
-`.github/workflows/live-checks.yml` (كل اثنين + على الطلب): Playwright للقراءة فقط، Lighthouse، OWASP ZAP (فحص سلبي)، k6 smoke.
+> فحوص الموقع المنشور (Playwright للقراءة فقط، Lighthouse، OWASP ZAP السلبي، k6 smoke) **مش متفعّلة كـ workflow حاليًا** (ملف `live-checks.yml` مش موجود). شغّلها يدويًا من `e2e/deployed.spec.ts` و`perf/`.
 
 ## مهم قبل ما تشغّل أي اختبار حِمل
 حصص الخطة المجانية **يومية**. اختبار ضغط على الموقع الحقيقي ممكن يخلّص حصة اليوم ويوقف الموقع لباقي اليوم. اعمل نسخة staging (مشروع Firebase تاني مجاني + Cloudflare preview).

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { doc, setDoc } from 'firebase/firestore'
+import { doc, setDoc } from '../lib/firestore'
 import { normalizePromo, type PromoSettings } from '../../functions/_lib/promoCore'
 import { useToast } from '../contexts/ToastContext'
 import { ApiError, apiPost } from '../lib/api'

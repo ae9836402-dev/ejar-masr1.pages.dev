@@ -1,0 +1,10 @@
+# Scan with gitleaks' default rules, but skip the deliberately fake secrets used to test the log-masking tool.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "fake secrets used as test fixtures"
+paths = [
+  '''monitoring/tests/test_masking\.py''',
+  '''package-lock\.json''',
+]

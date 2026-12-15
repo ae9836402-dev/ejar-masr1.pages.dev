@@ -6,13 +6,13 @@
  * device, the old link is removed first, so the previous person's notifications can never show up on the next person's screen.
  */
 import { apiPost } from './api'
+import { isIos, isStandalone } from './platform'
 import { decideOnLogin } from './pushDecision'
 
 const OWNER_KEY = 'ejar_push_uid'
 
 export const pushSupported = (): boolean => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
-export const isIos = (): boolean => typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
-export const isInstalledApp = (): boolean => typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches === true || (navigator as { standalone?: boolean }).standalone === true)
+export { isIos, isStandalone as isInstalledApp } // kept under these names for the settings screen; defined once in platform.ts
 
 const store = {
   get: (): string | null => { try { return localStorage.getItem(OWNER_KEY) } catch { return null } },

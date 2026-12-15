@@ -1,4 +1,4 @@
-import { Timestamp } from 'firebase/firestore'
+import { Timestamp } from './firestore'
 import { filtersToParams, mapUnit, matchesFilters, paramsToFilters } from './units'
 
 describe('mapUnit (never trust stored shapes)', () => {

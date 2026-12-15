@@ -13,7 +13,7 @@ if ! "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' 2>
 fi
 
 echo "==> 1/4  Installing desloppify (full extras)"
-"$PY" -m pip install --upgrade "desloppify[full]"
+"$PY" -m pip install "desloppify[full]==1.0" # same pinned version as .github/workflows/desloppify.yml; bump both together
 
 echo "==> 2/4  Excluding generated / vendored folders"
 # Only the obvious ones. Questionable candidates (see docs/DESLOPPIFY.md) are left for a human decision.

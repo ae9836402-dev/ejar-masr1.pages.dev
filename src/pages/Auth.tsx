@@ -25,7 +25,9 @@ export default function Auth() {
   useEffect(() => { if (firebaseConfigured) prepareGoogleSignIn() }, []) // warm up Google sign-in only for people who opened the login screen
   const nav = useNavigate()
   const loc = useLocation()
-  const from = (loc.state as { from?: string } | null)?.from ?? '/'
+  const rawFrom = (loc.state as { from?: unknown } | null)?.from
+  // Only an internal path: never "//host", "/\host" or a full URL (open-redirect hardening).
+  const from = typeof rawFrom === 'string' && /^\/(?![/\\])/.test(rawFrom) ? rawFrom : '/'
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

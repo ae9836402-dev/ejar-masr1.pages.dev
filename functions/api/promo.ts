@@ -1,5 +1,5 @@
 import type { Env } from '../_lib/env'
-import { ConflictError, commit, commitGuarded, getDocument, runQuery, type Write } from '../_lib/firestore'
+import { ConflictError, backgroundCommits, getDocument, runQuery, type Write } from '../_lib/firestore'
 import { HttpError, errorResponse, json, readJson, requireUser } from '../_lib/http'
 import { isExpiredDate } from '../_lib/logic'
 import { activePlan, extendUntil, loadPromo, parseRequest } from '../_lib/promo'
@@ -30,7 +30,9 @@ const shape = (id: string, d: Record<string, unknown>) => ({
  * Prices and durations are taken from settings/promo on the server; the browser only says WHAT it wants and which transfer it made.
  * A request changes nothing visible. Only an admin's approval does (featured period on the ad, or the plan on the account).
  */
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequestPost: PagesFunction<Env> = async (ctx) => {
+  const { request, env } = ctx
+  const { commit, commitGuarded } = backgroundCommits(ctx) // phone notifications go out after the reply
   try {
     const user = await requireUser(request, env)
     const body = await readJson<Record<string, unknown>>(request)

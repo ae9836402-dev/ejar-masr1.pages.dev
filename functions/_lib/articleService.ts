@@ -2,7 +2,7 @@
 import { MAX_TOPICS } from './topicLimits'
 import { announceArticle } from './indexnow'
 import { DEFAULT_EDITOR, editorBlock, insertBeforeFirstSection, knownText, normalizeEditor, sourcesBlock, statsBlock, type EditorSettings, type Research } from './articleEditor'
-import { AiFormatError, callLLM, defaultLinks, factsText, fetchSuggestions, geminiResearch, improvePrompt, parseModelJson, pickProvider, planPrompt, researchPrompt, snapshotFacts, validateArticle, validatePlan, writePrompt, WRITER_SYSTEM, autoPlaceImages, type PlanItem, type PlanMode, type Written, type WriteCtx } from './articleAI'
+import { AiFormatError, safeLabel, callLLM, defaultLinks, factsText, fetchSuggestions, geminiResearch, improvePrompt, parseModelJson, pickProvider, planPrompt, researchPrompt, snapshotFacts, validateArticle, validatePlan, writePrompt, WRITER_SYSTEM, autoPlaceImages, type PlanItem, type PlanMode, type Written, type WriteCtx } from './articleAI'
 import { analyzeArticle, minhash, sigSimilarity } from './articleQuality'
 import { arabicSlug, uniqueSlug } from './articleText'
 import { loadDirectory, readArticle, saveArticle, type ArticleDoc, type DirEntry } from './articleStore'
@@ -35,6 +35,17 @@ const AUDIENCES = ['مستأجر جديد', 'عرسان', 'طلاب وموظفي
 
 export const DEFAULT_ARTICLE_SETTINGS: ArticleSettings = { enabled: false, mode: 'review', everyHours: 24, dailyMax: 2, minScore: 80, topics: DEFAULT_TOPICS, cursor: 0, loop: false, lastRunAt: null, lastResult: '', lastError: '', dayKey: '', todayCount: 0, editor: DEFAULT_EDITOR }
 const num = (v: unknown, lo: number, hi: number, d: number): number => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : d }
+
+/**
+ * Where the writer should continue after the admin edited the topic list. `cursor` counts topics already written, from the start of the list, so deleting a
+ * written topic must move it back by one, or every topic after it shifts left and the next article SKIPS one that was never written.
+ * It becomes: how many of the topics that were already written are still in the new list. After the first lap (loop mode) the cursor is a lap counter and is left alone.
+ */
+export function shiftCursor(oldTopics: readonly { topic: string }[], oldCursor: number, newTopics: readonly { topic: string }[]): number {
+  if (oldCursor >= oldTopics.length) return oldCursor
+  const keep = new Set(newTopics.map((t) => t.topic))
+  return oldTopics.slice(0, oldCursor).filter((t) => keep.has(t.topic)).length
+}
 
 export function normalizeSettings(d: Record<string, unknown> | undefined): ArticleSettings {
   const x = d ?? {}
@@ -82,7 +93,7 @@ function listingImages(snap: Snapshot | null, govId: string, typeId: string) {
   const pick = (strict: boolean) => snap.units.filter((u) => (!govId || u.data.governorateId === govId) && (!strict || !typeId || u.data.typeId === typeId) && Array.isArray(u.data.images) && (u.data.images as unknown[]).length > 0)
     .sort((a, b) => ((b.data.createdAt as { __ts?: number } | undefined)?.__ts ?? 0) - ((a.data.createdAt as { __ts?: number } | undefined)?.__ts ?? 0))
   const units = pick(true).length >= 3 ? pick(true) : pick(false)
-  return units.slice(0, 3).map((u) => ({ id: String((u.data.images as unknown[])[0]), alt: `${String(u.data.typeName ?? 'وحدة')} للإيجار في ${String(u.data.areaName ?? '')} - ${String(u.data.governorateName ?? '')}`.replace(/\s+-\s*$/, ''), href: `/unit/${u.id}` }))
+  return units.slice(0, 3).map((u) => ({ id: String((u.data.images as unknown[])[0]), alt: `${safeLabel(u.data.typeName) || 'وحدة'} للإيجار في ${safeLabel(u.data.areaName)} - ${safeLabel(u.data.governorateName)}`.replace(/\s+-\s*$/, ''), href: `/unit/${u.id}` }))
 }
 
 /** Models often skip the required internal links; the quality gate needs at least two. Added by code, so it never depends on the model. */
@@ -111,7 +122,7 @@ export async function writeArticle(env: Env, p: WriteParams): Promise<WriteResul
   if (!prov) throw new HttpError(503, 'ai-not-configured', 'مفيش مفتاح AI مضبوط')
   const [dir, snap] = await Promise.all([loadDirectory(env), getSnapshot(env).catch(() => null)])
   const g = GOVS.find((x) => x.id === p.govId)
-  const typeLabel = p.typeId ? String((snap?.units.find((u) => u.data.typeId === p.typeId)?.data.typeName) ?? '') : ''
+  const typeLabel = p.typeId ? safeLabel(snap?.units.find((u) => u.data.typeId === p.typeId)?.data.typeName) : ''
   const siblings = dir.entries.filter((e) => e.status !== 'draft' || e.topic === p.topic).sort((a, b) => (b.topic === p.topic ? 1 : 0) - (a.topic === p.topic ? 1 : 0)).slice(0, 12).map((e) => `- /blog/${e.slug} : ${e.title}`)
   const links = defaultLinks(g?.slug, g?.name, p.typeId || undefined, typeLabel || undefined)
   const siteFacts = snap ? snapshotFacts(snap, p.govId, p.typeId) : null

@@ -53,6 +53,8 @@ describe('units', () => {
     await assertFails(updateDoc(doc(as('bob'), 'units/u1'), { price: 1 }))
     await assertSucceeds(updateDoc(doc(as('alice'), 'units/u1'), { price: 3500 }))
     await assertFails(updateDoc(doc(as('alice'), 'units/u1'), { ownerVerified: true }))
+    await assertFails(updateDoc(doc(as('alice'), 'units/u1'), { viewCount: 99999 }))
+    await assertFails(setDoc(doc(as('bob'), 'units/u8'), { ...unit('bob', { junk: 'x' }), createdAt: serverTimestamp() }))
     await assertFails(updateDoc(doc(as('alice'), 'units/u1'), { expiresAt: Timestamp.fromDate(new Date('2099-01-01')) }))
     await assertSucceeds(updateDoc(doc(as('admin'), 'units/u1'), { status: 'removed', hiddenByAdmin: true }))
   })
@@ -134,6 +136,12 @@ describe('server-only and admin-only collections', () => {
     await assertFails(setDoc(doc(as('bob'), 'reports/other_u1'), r))
     await assertFails(setDoc(doc(as('banned'), 'reports/banned_u1'), { ...r, reporterId: 'banned' }))
     await assertFails(getDoc(doc(as('bob'), 'reports/bob_u1')))
+  })
+  it('reports: no extra fields and bounded text', async () => {
+    const r = { unitId: 'u2', unitTitle: 't', reporterId: 'bob', reason: 'scam', note: '', status: 'new', createdAt: serverTimestamp() }
+    await assertFails(setDoc(doc(as('bob'), 'reports/bob_u2'), { ...r, junk: 'x'.repeat(1000) }))
+    await assertFails(setDoc(doc(as('bob'), 'reports/bob_u2'), { ...r, unitTitle: 'x'.repeat(121) }))
+    await assertSucceeds(setDoc(doc(as('bob'), 'reports/bob_u2'), r))
   })
   it('audit log is append-only for admins', async () => {
     const entry = { adminId: 'admin', action: 'x', targetType: 'unit', targetId: 'u1', createdAt: serverTimestamp() }

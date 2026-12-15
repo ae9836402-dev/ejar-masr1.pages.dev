@@ -82,6 +82,5 @@ export async function policyRequired(env: Env): Promise<boolean> {
   return pcache.visible
 }
 
-export const PHONE_RE = /^[0-9+ ]{8,20}$/
 export type DepositMode = 'none' | 'held-claim' | 'held-auto'
 export const depositModeOf = (v: unknown): DepositMode => (v === 'held-claim' || v === 'held-auto' ? v : 'none')

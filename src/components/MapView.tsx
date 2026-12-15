@@ -5,9 +5,8 @@ import { useNavigate } from 'react-router-dom'
 import type { Unit } from '../lib/types'
 import { fmtNum, fmtPrice } from '../lib/format'
 import { images } from '../lib/images'
-import { EGYPT_CENTER, FALLBACK_TILES, clusterByGrid, tilesFor } from '../lib/mapUtils'
+import { EGYPT_CENTER, TILES, clusterByGrid } from '../lib/mapUtils'
 
-export { EGYPT_CENTER }
 
 const CLUSTER_PX = 56 // price tags closer than this (on screen) become one numbered bubble
 const MAX_CLUSTER_ZOOM = 17 // beyond this, listings in the same building cannot be split any further: show a list instead
@@ -61,15 +60,8 @@ export function MapView({ units, height = 480 }: { units: Unit[]; height?: numbe
   // The map is created ONCE. (It used to be torn down and rebuilt every time the results changed, which flickered and lost the visitor's zoom.)
   useEffect(() => {
     if (!el.current) return
-    const isDark = () => document.documentElement.classList.contains('dark')
     const map = L.map(el.current, { scrollWheelZoom: false }).setView(EGYPT_CENTER, 6)
-    const t = tilesFor(isDark())
-    const tiles = L.tileLayer(t.url, { attribution: t.attribution, maxZoom: t.maxZoom, subdomains: t.subdomains }).addTo(map)
-    let errors = 0
-    let fellBack = false
-    tiles.on('tileerror', () => { errors += 1; if (errors >= 3 && !fellBack) { fellBack = true; tiles.setUrl(FALLBACK_TILES.url) } }) // CARTO unreachable: plain OpenStreetMap
-    const theme = new MutationObserver(() => { if (!fellBack) tiles.setUrl(tilesFor(isDark()).url) })
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    L.tileLayer(TILES.url, { attribution: TILES.attribution, maxZoom: TILES.maxZoom, subdomains: TILES.subdomains }).addTo(map)
     L.control.scale({ imperial: false }).addTo(map)
     // The mouse wheel only zooms after the visitor clicks into the map, so scrolling down the page never gets stuck on it.
     map.on('click focus', () => map.scrollWheelZoom.enable())
@@ -99,7 +91,7 @@ export function MapView({ units, height = 480 }: { units: Unit[]; height?: numbe
     }
     map.on('zoomend', () => draw.current())
     mapRef.current = map
-    return () => { theme.disconnect(); map.remove(); mapRef.current = null; draw.current = () => undefined }
+    return () => { map.remove(); mapRef.current = null; draw.current = () => undefined }
   }, [])
 
   // Results changed: redraw the markers, and move the view only when the SET of listings is different (not on every re-render).

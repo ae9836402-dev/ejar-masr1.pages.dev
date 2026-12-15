@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  Timestamp, type Query, collection, doc, getCountFromServer, getDocs, limit, orderBy, query, updateDoc, where, writeBatch,
-} from 'firebase/firestore'
+  Timestamp, type Query, collection, doc, documentId, getCount, getDocs, limit, orderBy, query, startAfter, updateDoc, where, writeBatch,
+} from '../lib/firestore'
 import { ar } from '../i18n/ar'
 import { useAuth } from '../contexts/AuthContext'
 import { useSettings } from '../contexts/SettingsContext'
@@ -49,7 +49,7 @@ function StatsTab() {
   const [s, setS] = useState<{ active: number; all: number; users: number; reports: number } | null>(null)
   const [err, setErr] = useState<unknown>(null)
   useEffect(() => {
-    const c = (q: Query) => getCountFromServer(q).then((x) => x.data().count)
+    const c = (q: Query) => getCount(q).then((x) => x.data().count)
     Promise.all([
       c(query(collection(db, 'units'), where('status', '==', 'active'))), c(collection(db, 'units')), c(collection(db, 'users')), c(query(collection(db, 'reports'), where('status', '==', 'new'))),
     ]).then(([active, all, users, reports]) => setS({ active, all, users, reports })).catch(setErr)
@@ -81,6 +81,8 @@ function SettingsTab() {
   const toast = useToast()
   const [s, setS] = useState<AppSettings>(settings)
   const [busy, setBusy] = useState(false)
+  const rest = useRef<string | null>(null) // id of the last ad already updated by "apply the duration to existing ads"
+  const [more, setMore] = useState(false)
   useEffect(() => setS(settings), [settings])
 
   async function save() {
@@ -91,33 +93,44 @@ function SettingsTab() {
       const clean: AppSettings = { ...s, unitTypes: s.unitTypes.map((t) => ({ ...t, label: t.label.trim(), plural: (t.plural ?? t.label).trim() })), amenities: s.amenities.filter((a) => a.label.trim()).map((a) => ({ ...a, label: a.label.trim() })) }
       await saveSettings(clean)
       await logAudit('settings.update', 'settings', 'app', { before: settings, after: clean })
-      if (clean.defaultAdDays !== settings.defaultAdDays && window.confirm(ar.admin.applyExisting)) await applyDuration(clean.defaultAdDays)
+      if (clean.defaultAdDays !== settings.defaultAdDays && window.confirm(ar.admin.applyExisting)) { rest.current = null; await applyDuration(clean.defaultAdDays) }
       await reload()
       toast.ok(ar.admin.saved)
     } catch { toast.err(ar.errors.generic) } finally { setBusy(false) }
   }
 
-  /** Re-computes expiry for ads still on the default duration. Processes at most 200 ads per run to protect the daily write quota. */
+  /**
+   * Re-computes expiry for ads still on the default duration, in pages of 200 (ordered by id, so each page starts where the last one ended).
+   * At most 5 pages (1000 ads) per click protect the daily write quota; if more remain, `rest` keeps the place and the "continue" button picks it up.
+   * (The old version asked for "the first 200" every time, so it re-did the same 200 ads forever and never reached the rest.)
+   */
   async function applyDuration(days: number) {
-    const snap = await getDocs(query(collection(db, 'units'), where('durationMode', '==', 'default'), limit(200)))
     const owners = new Map<string, AdminNoticeItem>()
-    for (let i = 0; i < snap.docs.length; i += 100) {
-      const b = writeBatch(db)
-      for (const d of snap.docs.slice(i, i + 100)) {
-        const created = ts(d.data().createdAt) ?? new Date()
-        const exp = days > 0 ? Timestamp.fromDate(addDays(created, days)) : null
-        b.update(doc(db, 'units', d.id), { expiresAt: exp })
-        // One notice per owner (not per ad), sent from the server after the ads are saved so it reaches the phone too.
-        const ownerId = String(d.data().ownerId)
-        const cur = owners.get(ownerId)
-        if (cur) cur.count = (cur.count ?? 1) + 1
-        else owners.set(ownerId, { uid: ownerId, unitId: d.id, title: String(d.data().title ?? ''), until: exp ? fmtDate(exp.toDate()) : '', count: 1 })
+    let done = 0
+    for (let page = 0; page < 5; page++) {
+      const snap = await getDocs(query(collection(db, 'units'), where('durationMode', '==', 'default'), orderBy(documentId()), ...(rest.current ? [startAfter(rest.current)] : []), limit(200)))
+      for (let i = 0; i < snap.docs.length; i += 100) {
+        const b = writeBatch(db)
+        for (const d of snap.docs.slice(i, i + 100)) {
+          const created = ts(d.data().createdAt) ?? new Date()
+          const exp = days > 0 ? Timestamp.fromDate(addDays(created, days)) : null
+          b.update(doc(db, 'units', d.id), { expiresAt: exp })
+          // One notice per owner (not per ad), sent from the server after the ads are saved so it reaches the phone too.
+          const ownerId = String(d.data().ownerId)
+          const cur = owners.get(ownerId)
+          if (cur) cur.count = (cur.count ?? 1) + 1
+          else owners.set(ownerId, { uid: ownerId, unitId: d.id, title: String(d.data().title ?? ''), until: exp ? fmtDate(exp.toDate()) : '', count: 1 })
+        }
+        await b.commit()
       }
-      await b.commit()
+      done += snap.size
+      rest.current = snap.size === 200 ? snap.docs[snap.docs.length - 1].id : null
+      if (!rest.current) break
     }
+    setMore(rest.current !== null)
     const noticesOk = await notifyUsers('duration-bulk', [...owners.values()])
-    await logAudit('duration.applyAll', 'units', 'default', { days, affected: snap.size })
-    toast.ok(`${fmtNum(snap.size)} إعلان اتحدّث${snap.size === 200 ? ' (أول ٢٠٠ — كرر العملية للباقي)' : ''}`)
+    await logAudit('duration.applyAll', 'units', 'default', { days, affected: done })
+    toast.ok(`${fmtNum(done)} إعلان اتحدّث${rest.current ? ' — لسه فيه إعلانات تانية، اضغط «كمّل التطبيق»' : ''}`)
     if (!noticesOk) toast.err('الإعلانات اتحدّثت، لكن بعض الإشعارات للمعلنين ماوصلتش.')
   }
 
@@ -132,7 +145,10 @@ function SettingsTab() {
       </div>
       <OptionsEditor title={ar.admin.unitTypes} items={s.unitTypes} plural onChange={(v) => setS({ ...s, unitTypes: v })} />
       <OptionsEditor title={ar.admin.amenities} items={s.amenities} onChange={(v) => setS({ ...s, amenities: v })} />
-      <button type="button" className="btn-primary" disabled={busy} onClick={() => void save()}>{ar.common.save}</button>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary" disabled={busy} onClick={() => void save()}>{ar.common.save}</button>
+        {more && <button type="button" className="btn-ghost" disabled={busy} onClick={() => { setBusy(true); applyDuration(settings.defaultAdDays).catch(() => toast.err(ar.errors.generic)).finally(() => setBusy(false)) }}>كمّل التطبيق على باقي الإعلانات</button>}
+      </div>
     </div>
   )
 }

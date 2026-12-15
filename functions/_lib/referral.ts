@@ -42,6 +42,27 @@ export async function emailVerifiedOf(env: Env, uid: string): Promise<boolean> {
   } catch (e) { console.error('referral: accounts:lookup error', e); return false }
 }
 
+const VERIFIED_TTL_MS = 10 * 60_000
+const VERIFIED_MAX = 2000
+const verifiedSeen = new Map<string, number>()
+export const resetVerifiedCache = (): void => verifiedSeen.clear()
+
+/**
+ * emailVerifiedOf() with a short memory of POSITIVE answers only, for the hot path (revealing a phone number). It is a network call to Firebase Auth, and a member whose
+ * address is verified stays verified, so asking again on every reveal only adds waiting. "Not verified" and any error are never remembered (the member opens the link and
+ * retries at once), and the invitation rewards keep using the uncached emailVerifiedOf: a reward is never granted on a remembered answer.
+ */
+export async function emailVerifiedRecently(env: Env, uid: string): Promise<boolean> {
+  const at = verifiedSeen.get(uid)
+  if (at !== undefined && Date.now() - at < VERIFIED_TTL_MS) return true
+  const ok = await emailVerifiedOf(env, uid)
+  if (ok) {
+    if (verifiedSeen.size >= VERIFIED_MAX) verifiedSeen.delete(verifiedSeen.keys().next().value as string) // oldest first: the map keeps insertion order
+    verifiedSeen.set(uid, Date.now())
+  }
+  return ok
+}
+
 /** The member's invitation code and counters (created on first use). Safe to call in parallel: the code is created atomically and a loser simply reads the winner's. */
 export async function ensureStats(env: Env, uid: string): Promise<{ code: string; doc: Doc }> {
   for (let attempt = 0; attempt < 5; attempt++) {

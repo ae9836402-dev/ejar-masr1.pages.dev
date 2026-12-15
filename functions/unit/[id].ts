@@ -1,6 +1,6 @@
 import type { Env } from '../_lib/env'
 import { siteUrl } from '../_lib/env'
-import { edgeCached } from '../_lib/edgeLimit'
+import { edgeCached, overLimit } from '../_lib/edgeLimit'
 import { getDocument } from '../_lib/firestore'
 import { cloudinaryUrls, escapeHtml, isExpiredDate, isValidDocId } from '../_lib/logic'
 import { renderShell } from '../_lib/pages'
@@ -17,7 +17,13 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   let unit: { id: string; data: Record<string, unknown> } | null
   try {
     // Shared by every visitor / crawler for 5 minutes: one Firestore read instead of one per page view.
-    const cached = await edgeCached(`unitpage:${id}`, 300, async () => { const u = await getDocument(env, `units/${id}`); return u ? { id: u.id, data: toWire(u.data) } : null })
+    // Any well-formed id is a new cache key, so made-up ids would each cost a read: one address gets at most 100 uncached lookups per 10 minutes (cached pages stay free).
+    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
+    const cached = await edgeCached(`unitpage:${id}`, 300, async () => {
+      if (await overLimit(`unitpage-miss:${ip}`, 100, 600)) throw new Error('rate')
+      const u = await getDocument(env, `units/${id}`)
+      return u ? { id: u.id, data: toWire(u.data) } : null
+    })
     unit = cached ? { id: cached.id, data: fromWire(cached.data) as Record<string, unknown> } : null
   } catch { return renderShell(request, env, { ...fallback, cacheControl: 'no-store' }) }
   if (!unit) return renderShell(request, env, { ...fallback, status: 404 })

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Timestamp, collection, doc, getDoc, getDocs, query, where, type DocumentData } from 'firebase/firestore'
+import { Timestamp, collection, doc, getDoc, getDocs, query, where, type DocumentData } from './firestore'
 import { db } from './firebase'
 import type { Lease, Payment } from './types'
 

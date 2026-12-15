@@ -12,13 +12,9 @@ export interface TileSet { url: string; attribution: string; maxZoom: number; su
 const OSM_ATTR = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 /**
  * OpenStreetMap's standard tiles: free and need no API key. (CARTO's raster basemaps now stamp "API KEY REQUIRED" over every tile, and that is an image
- * that loads fine, so no tile error fires and no fallback happens.) There is no dark OSM style, so dark mode darkens these tiles with CSS (see index.css).
+ * that loads fine, so no tile error fires and no fallback happens.) There is no dark OSM style, so dark mode darkens these tiles with CSS (see index.css), which is why there is one tile set and nothing to switch when the theme changes.
  */
-export const tilesFor = (dark: boolean): TileSet => (void dark, {
-  url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  attribution: OSM_ATTR, maxZoom: 19, subdomains: 'abc', retina: false,
-})
-export const FALLBACK_TILES: TileSet = { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: OSM_ATTR, maxZoom: 19, subdomains: 'abc', retina: false }
+export const TILES: TileSet = { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: OSM_ATTR, maxZoom: 19, subdomains: 'abc', retina: false }
 
 /** Opens the exact point in Google Maps (directions, street view, satellite): the easiest way for a visitor to double-check a location. */
 export const googleMapsUrl = (p: Pin): string => `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`

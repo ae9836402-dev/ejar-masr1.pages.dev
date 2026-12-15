@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { collection, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, updateDoc, where } from '../lib/firestore'
 import { addDaysYmd } from '../../functions/_lib/rent'
 import { useToast } from '../contexts/ToastContext'
 import { ar } from '../i18n/ar'
@@ -125,21 +125,25 @@ function PaymentsByPayout({ status }: { status: 'pending' | 'held' }) {
   const load = useCallback(async () => {
     setErr(null)
     try {
-      const [s, ls, ps] = await Promise.all([
+      const [s, ps] = await Promise.all([
         getDocs(query(collection(db, 'payments'), where('payoutStatus', '==', status), limit(300))),
-        getDocs(query(collection(db, 'leases'), limit(500))),
         loadPaySettings(),
       ])
       const list = s.docs.map((d) => mapPayment(d.id, d.data())).sort((a, b) => (a.paidAt?.getTime() ?? 0) - (b.paidAt?.getTime() ?? 0))
       setRows(list)
       setCap(ps.firstPayoutCapEgp); setCancelFee(ps.cancelFeePercent)
-      setLeases(Object.fromEntries(ls.docs.map((d) => [d.id, mapLease(d.id, d.data())])))
+      // Read exactly the leases these payments belong to. (An unordered "first 500 leases" query silently drops every lease past the 500th by id, which hid
+      // the owner/tenant names, the move-in issue flag and the cancel request the suggested refund depends on.)
+      const leaseIds = [...new Set(list.map((p) => p.leaseId))]
+      const found = await Promise.all(leaseIds.map((id) => getDoc(doc(db, 'leases', id)).catch(() => null)))
+      setLeases(Object.fromEntries(found.flatMap((d) => (d?.exists() ? [[d.id, mapLease(d.id, d.data())] as const] : []))))
       if (status === 'pending') {
         const owners = [...new Set(list.map((p) => p.ownerId))]
         const entries = await Promise.all(owners.map(async (o) => [o, (await getDoc(doc(db, 'users', o, 'payout', 'main')).catch(() => null))] as const))
         setDest(Object.fromEntries(entries.map(([o, d]) => [o, d?.exists() ? (d.data() as Dest) : null])))
-        const done = await getDocs(query(collection(db, 'payments'), where('payoutStatus', '==', 'paid'), limit(500)))
-        setPaidOwners(new Set(done.docs.map((d) => String(d.data().ownerId))))
+        // "Has this owner ever been paid?" asked per owner (equality filters only, so no extra index), not guessed from the latest 500 paid payments.
+        const paid = await Promise.all(owners.map(async (o) => ((await getDocs(query(collection(db, 'payments'), where('ownerId', '==', o), where('payoutStatus', '==', 'paid'), limit(1))).catch(() => null))?.empty === false ? o : null)))
+        setPaidOwners(new Set(paid.filter((o): o is string => o !== null)))
       }
     } catch (e) { setErr(e) }
   }, [status])
@@ -192,20 +196,34 @@ function PaymentsByPayout({ status }: { status: 'pending' | 'held' }) {
   )
 }
 
-function useLeases() {
+/** 'recent': the newest leases (the leases list). 'deposits': only leases whose deposit needs the admin (claimed, disputed, held, or settled and waiting for the transfer). Both are ordered/filtered
+ *  on the server: an unordered limit(500) would skip every lease past the 500th by id, hiding disputes. Equality filters only, so no composite index is needed. */
+function useLeases(mode: 'recent' | 'deposits') {
   const [leases, setLeases] = useState<Lease[] | null>(null)
   const [err, setErr] = useState<unknown>(null)
   const load = useCallback(async () => {
     setErr(null)
-    try { setLeases((await getDocs(query(collection(db, 'leases'), limit(500)))).docs.map((d) => mapLease(d.id, d.data())).sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0))) } catch (e) { setErr(e) }
-  }, [])
+    try {
+      const col = collection(db, 'leases')
+      const snaps = mode === 'recent'
+        ? [await getDocs(query(col, orderBy('createdAt', 'desc'), limit(300)))]
+        : await Promise.all([
+          getDocs(query(col, where('depositStatus', '==', 'claimed'), limit(200))),
+          getDocs(query(col, where('depositStatus', '==', 'disputed'), limit(200))),
+          getDocs(query(col, where('depositStatus', '==', 'held'), limit(300))),
+          getDocs(query(col, where('depositStatus', '==', 'settled'), where('depositTransfer', '==', 'pending'), limit(200))),
+        ])
+      const byId = new Map(snaps.flatMap((s) => s.docs).map((d) => [d.id, mapLease(d.id, d.data())] as const))
+      setLeases([...byId.values()].sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0)))
+    } catch (e) { setErr(e) }
+  }, [mode])
   useEffect(() => { void load() }, [load])
   return { leases, err, load }
 }
 
 function DepositsTab() {
   const toast = useToast()
-  const { leases, err, load } = useLeases()
+  const { leases, err, load } = useLeases('deposits')
   const [amt, setAmt] = useState<Record<string, string>>({})
   const [refs, setRefs] = useState<Record<string, string>>({})
   const [notes, setNotes] = useState<Record<string, string>>({})
@@ -260,7 +278,7 @@ function DepositsTab() {
 
 function LeasesTab() {
   const toast = useToast()
-  const { leases, err, load } = useLeases()
+  const { leases, err, load } = useLeases('recent')
   if (err) return <ErrorBox error={err} onRetry={() => void load()} />
   if (!leases) return <Spinner />
   if (!leases.length) return <Empty title={rt.empty} />

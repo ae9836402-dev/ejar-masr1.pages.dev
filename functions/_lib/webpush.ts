@@ -121,7 +121,7 @@ export async function sendWebPush(sub: PushSubscriptionKeys, message: unknown, v
     const timer = setTimeout(() => ctl.abort(), 5000)
     try {
       const res = await fetch(sub.endpoint, {
-        method: 'POST', signal: ctl.signal, body: buf(body),
+        method: 'POST', signal: ctl.signal, body: buf(body), redirect: 'manual', // never follow a redirect: the host allow-list above applies to the address we were given, not to wherever it might point
         headers: { Authorization: await vapidAuthorization(sub.endpoint, vapid), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(ttlSec), Urgency: 'normal' },
       })
       if (res.status === 404 || res.status === 410) return 'gone'

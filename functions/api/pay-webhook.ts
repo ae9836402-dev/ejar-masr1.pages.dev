@@ -1,5 +1,5 @@
 import type { Env } from '../_lib/env'
-import { commit, commitGuarded, getDocument, runQuery, type Write } from '../_lib/firestore'
+import { backgroundCommits, getDocument, runQuery, type Write } from '../_lib/firestore'
 import { json, readJson, securityEvent } from '../_lib/http'
 import { verifyCallbackHmac } from '../_lib/paymob'
 import { notifyWrite } from '../_lib/rentdb'
@@ -13,7 +13,9 @@ const rec = (v: unknown): Obj => (v && typeof v === 'object' ? (v as Obj) : {})
  * Handlers are idempotent (Paymob may deliver the same callback more than once).
  * Set this URL as the Transaction processed callback in the Paymob dashboard too (it is also sent per-intention).
  */
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequestPost: PagesFunction<Env> = async (ctx) => {
+  const { request, env } = ctx
+  const { commit, commitGuarded } = backgroundCommits(ctx) // phone notifications go out after the reply
   const hmac = new URL(request.url).searchParams.get('hmac') ?? ''
   let body: Obj
   // Unauthenticated endpoint: cap the size BEFORE parsing (a real callback is a few KB), so junk cannot burn the Function's CPU budget ahead of the HMAC check.
@@ -108,7 +110,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       await commitGuarded(env, writes, { [`leases/${String(P.leaseId)}`]: lease?.updateTime })
       return json({ ok: true })
     }
-    if (obj.pending === false && obj.success === false && P.status !== 'paid') {
+    // Only an installment still waiting for money can fail. A failure must never overwrite 'paid', 'refunded' or 'cancelled': erasing "refunded" would let a replayed (genuine, signed) success callback re-open the owner payout.
+    if (obj.pending === false && obj.success === false && ['due', 'pending', 'failed'].includes(String(P.status))) {
       await commit(env, [{ kind: 'upsert', path: `payments/${paymentId}`, data: { status: 'failed', lastFailedAt: now } }])
     }
     return json({ ok: true })

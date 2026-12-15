@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EGYPT_CENTER, FALLBACK_TILES, clusterByGrid, geocodeUrl, googleMapsUrl, inEgypt, parseGeocode, roundCoord, tilesFor, toPin } from './mapUtils'
+import { EGYPT_CENTER, TILES, clusterByGrid, geocodeUrl, googleMapsUrl, inEgypt, parseGeocode, roundCoord, toPin } from './mapUtils'
 
 describe('inEgypt', () => {
   it('accepts points in Egypt and rejects the rest of the world, NaN and Infinity', () => {
@@ -14,10 +14,11 @@ describe('coordinates', () => {
 })
 
 describe('tiles', () => {
-  it('uses key-free OpenStreetMap tiles in light and dark (dark is done with CSS)', () => {
-    for (const d of [false, true]) { const t = tilesFor(d); expect(t.url).toBe('https://tile.openstreetmap.org/{z}/{x}/{y}.png'); expect(t.attribution).toContain('OpenStreetMap'); expect(t.url).not.toContain('carto') }
+  it('uses key-free OpenStreetMap tiles with attribution (dark mode is done with CSS, so there is one tile set)', () => {
+    expect(TILES.url).toBe('https://tile.openstreetmap.org/{z}/{x}/{y}.png')
+    expect(TILES.attribution).toContain('OpenStreetMap')
+    expect(TILES.url).not.toContain('carto')
   })
-  it('keeps plain OpenStreetMap as a fallback, with its own attribution', () => { expect(FALLBACK_TILES.url).toBe('https://tile.openstreetmap.org/{z}/{x}/{y}.png'); expect(FALLBACK_TILES.attribution).toContain('OpenStreetMap') })
 })
 
 describe('googleMapsUrl', () => { it('points at the exact coordinates', () => { expect(googleMapsUrl({ lat: 30.0444, lng: 31.2357 })).toBe('https://www.google.com/maps/search/?api=1&query=30.0444,31.2357') }) })

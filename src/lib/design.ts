@@ -1,6 +1,5 @@
 import { DEFAULT_DESIGN, DESIGNS, normalizeDesign, type DesignId } from './designIds'
 
-export { DEFAULT_DESIGN, DESIGNS, normalizeDesign }
 export type { DesignId }
 
 /** localStorage key read by the inline script in index.html, so the right design is on screen before the first paint. */

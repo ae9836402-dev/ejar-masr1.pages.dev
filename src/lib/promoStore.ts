@@ -1,4 +1,4 @@
-import { doc, getDoc } from 'firebase/firestore'
+import { doc, getDoc } from './firestore'
 import { DEFAULT_PROMO, normalizePromo, type PromoSettings } from '../../functions/_lib/promoCore'
 import { db } from './firebase'
 

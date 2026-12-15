@@ -2,7 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestGet as settings } from '../api/settings'
 import { onRequestGet as units } from '../api/units'
+import { onRequestGet as blogArticle } from '../blog/[slug]'
+import { onRequestGet as unitPage } from '../unit/[id]'
 import { call, seedUnit, useWorld } from './harness'
+import { FakeHTMLRewriter } from './htmlRewriter'
 
 vi.mock('../_lib/google', () => import('./fakeGoogle'))
 
@@ -16,6 +19,7 @@ beforeEach(() => {
   } })
 })
 afterEach(() => { vi.unstubAllGlobals() })
+beforeEach(() => { vi.stubGlobal('HTMLRewriter', FakeHTMLRewriter) })
 
 const get = (query = '', ip = '1.2.3.4') => call(units, w.env, { method: 'GET', path: '/api/units', query, headers: { 'CF-Connecting-IP': ip } })
 const id = (i: number) => `unitPage${String(i).padStart(8, '0')}`
@@ -162,6 +166,26 @@ describe('GET /api/units', () => {
     expect((await get('?gov=cairo')).status).toBe(500)
     console.error = orig; globalThis.fetch = original
     expect((await get('?gov=cairo')).status).toBe(200)
+  })
+})
+
+describe('made-up addresses cannot drain the database read quota', () => {
+  it('/blog/<unknown slug>: one IP gets 60 uncached lookups per 10 minutes, then a plain 404 with NO database read', async () => {
+    for (let i = 0; i < 60; i++) await call(blogArticle, w.env, { method: 'GET', path: `/blog/nope-${i}`, headers: { 'CF-Connecting-IP': '9.9.9.9' } })
+    w.db.resetCounters()
+    const r = await call(blogArticle, w.env, { method: 'GET', path: '/blog/nope-extra', headers: { 'CF-Connecting-IP': '9.9.9.9' } })
+    expect(r.status).toBe(404)
+    expect(w.db.counters.reads).toBe(0)
+    w.db.resetCounters()
+    await call(blogArticle, w.env, { method: 'GET', path: '/blog/nope-other-visitor', headers: { 'CF-Connecting-IP': '5.5.5.5' } })
+    expect(w.db.counters.reads).toBeGreaterThan(0) // another visitor is unaffected
+  })
+  it('/unit/<unknown id>: one IP gets 100 uncached lookups per 10 minutes, then no database read', async () => {
+    const hit = (i: number, ip: string) => call(unitPage, w.env, { method: 'GET', path: `/unit/${id(i)}`, params: { id: id(i) }, headers: { 'CF-Connecting-IP': ip } })
+    for (let i = 0; i < 100; i++) await hit(i, '7.7.7.7')
+    w.db.resetCounters()
+    await hit(500, '7.7.7.7')
+    expect(w.db.counters.reads).toBe(0)
   })
 })
 

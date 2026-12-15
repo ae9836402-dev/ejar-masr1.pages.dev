@@ -224,6 +224,13 @@ describe('project wiring', () => {
     expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630])
   })
+  it('index.html starts the settings request early, and the app asks for exactly that address (otherwise the early request is wasted and the browser asks twice)', () => {
+    expect(readFileSync('index.html', 'utf8')).toContain('<link rel="preload" as="fetch" href="/api/settings" crossorigin="anonymous" />')
+    expect(readFileSync('src/lib/settingsStore.ts', 'utf8')).toContain("fetchEdge<{ app: Record<string, unknown> | null; locations: LocItem[] | null }>('/api/settings')")
+  })
+  it('the default share image stays under 300 KB (WhatsApp and Facebook skip the preview picture of a bigger file, so a shared link would show no image)', () => {
+    expect(readFileSync('public/og-default.png').length).toBeLessThan(300 * 1024)
+  })
   it('every dynamic route is listed in public/_routes.json (otherwise Cloudflare would serve the static fallback instead)', () => {
     const routes = JSON.parse(readFileSync('public/_routes.json', 'utf8')) as { include: string[] }
     for (const r of ['/', '/api/*', '/unit/*', '/rent/*', '/sitemap.xml', '/robots.txt']) expect(routes.include).toContain(r)

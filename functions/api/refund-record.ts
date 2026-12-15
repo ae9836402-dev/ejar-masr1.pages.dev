@@ -1,5 +1,5 @@
 import type { Env } from '../_lib/env'
-import { commit, getDocument, type Write } from '../_lib/firestore'
+import { backgroundCommits, getDocument, type Write } from '../_lib/firestore'
 import { HttpError, errorResponse, json, readJson, requireUser } from '../_lib/http'
 import { isValidDocId } from '../_lib/logic'
 import { notifyWrite } from '../_lib/rentdb'
@@ -9,7 +9,9 @@ import { notifyWrite } from '../_lib/rentdb'
  * Records a refund that was done manually in the Paymob dashboard. Only money still held in escrow can be refunded here;
  * money already released to the owner is never touched by this endpoint.
  */
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequestPost: PagesFunction<Env> = async (ctx) => {
+  const { request, env } = ctx
+  const { commit } = backgroundCommits(ctx) // phone notifications go out after the reply
   try {
     await requireUser(request, env, { admin: true })
     const b = await readJson<{ paymentId?: unknown; amount?: unknown; note?: unknown }>(request)

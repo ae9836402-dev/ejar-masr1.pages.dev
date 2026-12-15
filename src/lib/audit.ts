@@ -1,4 +1,4 @@
-import { addDoc, collection, doc, serverTimestamp, writeBatch } from 'firebase/firestore'
+import { addDoc, collection, serverTimestamp } from './firestore'
 import { apiPost } from './api'
 import { auth, db } from './firebase'
 
@@ -19,5 +19,3 @@ export async function notifyUsers(kind: AdminNoticeKind, items: AdminNoticeItem[
   }
   return ok
 }
-
-export { doc, writeBatch }

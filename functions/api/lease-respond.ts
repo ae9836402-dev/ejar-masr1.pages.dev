@@ -1,5 +1,5 @@
 import type { Env } from '../_lib/env'
-import { commitGuarded, getDocument, runQuery, type Write } from '../_lib/firestore'
+import { backgroundCommits, getDocument, runQuery, type Write } from '../_lib/firestore'
 import { HttpError, errorResponse, json, readJson, requireUser } from '../_lib/http'
 import { closeLeaseWrites } from '../_lib/leasing'
 import { cairoDayKey, isExpiredDate, isValidDocId } from '../_lib/logic'
@@ -21,7 +21,9 @@ type Action = (typeof ACTIONS)[number]
  *  confirm-contract (owner/tenant): each side confirms that the contract was really signed and the unit was inspected; payment opens only when BOTH did
  *  set-reminder (owner)  : days before each installment on which the tenant gets reminded
  */
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequestPost: PagesFunction<Env> = async (ctx) => {
+  const { request, env } = ctx
+  const { commitGuarded } = backgroundCommits(ctx) // phone notifications go out after the reply
   try {
     const user = await requireUser(request, env)
     const S = await paySettings(env)
@@ -146,8 +148,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       return json({ moveInConfirmed: true })
     }
 
-    const pays = await runQuery(env, { collection: 'payments', where: [{ field: 'leaseId', op: 'EQUAL', value: leaseId }], limit: 100 })
-    const unit = await getDocument(env, `units/${unitId}`)
+    const [pays, unit] = await Promise.all([
+      runQuery(env, { collection: 'payments', where: [{ field: 'leaseId', op: 'EQUAL', value: leaseId }], limit: 100 }),
+      getDocument(env, `units/${unitId}`),
+    ])
 
     if (action === 'cancel') {
       if (!isTenant) throw new HttpError(403, 'forbidden', 'مش مسموح')

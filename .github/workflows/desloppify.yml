@@ -25,8 +25,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       # The TypeScript analysis can use the project's own toolchain, so install it like the main ci workflow does.
       - run: npm ci --ignore-scripts
-      # Unpinned on purpose for the first run (the README install line). After the first green run, pin it: desloppify[full]==<version>.
-      - run: pip install --upgrade "desloppify[full]"
+      # Pinned: an unpinned PyPI install would run whatever version is newest on every PR (supply-chain risk). Bump it deliberately.
+      - run: pip install "desloppify[full]==1.0"
       - name: Scan (ci profile)
         continue-on-error: true
         run: desloppify scan --path . --profile ci --no-badge

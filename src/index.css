@@ -50,7 +50,6 @@
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-field px-4 py-2.5 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
   .btn-primary { @apply btn bg-nile-dark text-white hover:bg-nile hover:text-paper dark:text-paper; }
   .btn-ghost { @apply btn border border-line bg-surface hover:border-nile; }
-  .btn-danger { @apply btn bg-danger text-white dark:text-paper; }
   .panel { @apply rounded-panel border border-line bg-surface; }
   .chip { @apply inline-flex items-center rounded-full border border-line px-2.5 py-0.5 text-xs text-mute; }
 }
@@ -140,7 +139,6 @@ html[data-design='royal'] .btn-primary { background: linear-gradient(135deg, #f0
 html[data-design='royal'] .btn-primary:hover { background: linear-gradient(135deg, #f6dc9f, #e3b255); color: #2a1a00; transform: translateY(-1px); box-shadow: 0 10px 26px #d9a44155; }
 html[data-design='royal'] .btn-ghost { background: transparent; border-color: rgb(217 164 65 / .45); }
 html[data-design='royal'] .btn-ghost:hover { background: rgb(217 164 65 / .14); }
-html[data-design='royal'] .btn-danger { color: #2a0a0a; }
 html[data-design='royal'] .field { background: rgb(255 255 255 / .06); border-color: rgb(217 164 65 / .35); }
 html[data-design='royal'] .field:focus { border-color: #f0cf86; }
 html[data-design='royal'] select option { color: #111; background: #fff; }

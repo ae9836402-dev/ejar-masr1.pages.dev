@@ -208,6 +208,19 @@ describe('POST /api/pay-webhook: failures and refunds', () => {
     expect(notes(OWNER)).toHaveLength(0)
     expect(notes(TENANT)).toHaveLength(0)
   })
+  it('SECURITY: a signed FAILURE callback after a refund must not erase "refunded" (otherwise replaying the old success callback re-opens the payout)', async () => {
+    world({ status: 'refunded', payoutStatus: 'cancelled' })
+    await send(paymobCallback(PAY0, { success: false, pending: false }))
+    expect(w.db.get(`payments/${PAY0}`)?.status).toBe('refunded')
+    await send(paymobCallback(PAY0)) // the genuine success callback, replayed
+    expect(w.db.get(`payments/${PAY0}`)).toMatchObject({ status: 'refunded', payoutStatus: 'cancelled' })
+    expect(notes(OWNER)).toHaveLength(0)
+  })
+  it('a failure callback does not revive a cancelled installment either', async () => {
+    world({ status: 'cancelled' })
+    await send(paymobCallback(PAY0, { success: false, pending: false }))
+    expect(w.db.get(`payments/${PAY0}`)?.status).toBe('cancelled')
+  })
   it('answers 500 (so Paymob retries) when the database write fails', async () => {
     world()
     w.db.failCommit = true

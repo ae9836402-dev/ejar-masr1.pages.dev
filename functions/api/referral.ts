@@ -1,6 +1,6 @@
 import type { Env } from '../_lib/env'
 import { siteUrl } from '../_lib/env'
-import { ConflictError, commit, commitGuarded, getDocument, runQuery, type Write } from '../_lib/firestore'
+import { ConflictError, backgroundCommits, getDocument, runQuery, type Write } from '../_lib/firestore'
 import { HttpError, errorResponse, json, readJson, requireUser } from '../_lib/http'
 import { overLimit } from '../_lib/edgeLimit'
 import { isExpiredDate } from '../_lib/logic'
@@ -29,7 +29,9 @@ const adminShape = (id: string, d: Record<string, unknown>) => ({
  *   admin:  { action: 'list' } | { action: 'approve', uid } | { action: 'reject', uid, note? }
  * Every reward is decided here, on the server, from stored data. The browser says what it wants; it can never say how much it earned.
  */
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequestPost: PagesFunction<Env> = async (ctx) => {
+  const { request, env } = ctx
+  const { commit, commitGuarded } = backgroundCommits(ctx) // phone notifications go out after the reply
   try {
     const user = await requireUser(request, env)
     const body = await readJson<Record<string, unknown>>(request)

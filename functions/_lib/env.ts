@@ -40,7 +40,7 @@ export interface Env {
   /** Optional, Gemini only: how much the model may "think" before answering. A level name (minimal | low | medium | high) or a token budget number (0 = off). Unset = the model's own default. */
   AI_THINKING?: string
   /** Optional: seconds to wait for the AI to write one article (default 85, allowed 30-280). Raise it for slower, higher-quality models. */
-  AI_TIMEOUT_SECONDS?: string // optional model override
+  AI_TIMEOUT_SECONDS?: string
 }
 /**
  * Public address of the site. Tolerates a SITE_URL typed without "https://" (e.g. "ejar-masr1.pages.dev") or with a trailing slash:
