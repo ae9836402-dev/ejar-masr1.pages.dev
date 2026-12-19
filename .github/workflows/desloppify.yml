@@ -32,7 +32,7 @@ jobs:
         run: desloppify scan --path . --profile ci --no-badge
       - name: Status (JSON)
         run: desloppify status --json | tee desloppify-status.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desloppify-status
           path: desloppify-status.json
