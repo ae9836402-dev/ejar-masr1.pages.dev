@@ -13,7 +13,7 @@
     "audit:prod": "node scripts/audit-prod.mjs"
   },
   "dependencies": {
-    "firebase": "^11.0.0",
+    "firebase": "^13.5.1",
     "leaflet": "^1.9.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
