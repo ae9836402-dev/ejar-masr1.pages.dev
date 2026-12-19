@@ -55,7 +55,7 @@ export async function isSubscribedHere(uid: string): Promise<boolean> {
   try { return store.get() === uid && Notification.permission === 'granted' && (await currentSubscription()) !== null } catch { return false }
 }
 
-export type EnableResult = 'ok' | 'denied' | 'unsupported' | 'off' | 'error'
+type EnableResult = 'ok' | 'denied' | 'unsupported' | 'off' | 'error'
 
 /**
  * Turns notifications on for this device. MUST be called straight from a tap: browsers (Safari above all) only show the permission question

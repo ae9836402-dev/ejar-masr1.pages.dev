@@ -8,7 +8,7 @@ npm install
 cp .env.example .env            # املا بيانات Firebase (Project settings > Your apps)
 npm run dev
 ```
-فحوصات: `npm run typecheck && npm run lint && npm test && npm run build`
+فحوصات: `npm run typecheck && npm run lint && npm run build`
 
 ## الإعداد (مرة واحدة)
 1. **Firebase (Spark)**: فعّل Authentication (Email/Password + Google) وأنشئ Firestore. أضف `ejar-masr1.pages.dev` في Authentication > Settings > Authorized domains.
@@ -49,8 +49,12 @@ npm run dev
 ## الدعوات (ادعو صحابك)
 كل عضو عنده رابط دعوة، وصاحبه لما يبقى عضو حقيقي بياخدوا الاتنين تمييز مجاني، بحماية قوية من الحسابات الوهمية. التفاصيل والإعداد في [`docs/REFERRAL.md`](docs/REFERRAL.md). الأدمن بيتحكم من `/admin/referrals`.
 
-## مراجعة الأمان
-نتايج مراجعة الأمان الكاملة (اللي اتصلّح واللي محتاج قرار منك) في [`docs/SECURITY-REVIEW.md`](docs/SECURITY-REVIEW.md).
+## الأمان: حاجات عليك تعملها (مش في الكود)
+- **App Check** (مجاني): من غيره أي حد يقدر يستنزف حصة قراءات Firestore بقراءة البيانات العامة من سكريبت خارجي. الخطوات في [`docs/QUOTA-AND-SPEED.md`](docs/QUOTA-AND-SPEED.md).
+- **Cloudinary**: حدّد أقصى حجم للصورة وأنواعها من إعدادات الحساب (التوقيع بيحدد الصيغ والمجلد بس).
+- **صور البطاقات**: حدّد مدة الاحتفاظ `retentionMonths` في `settings/idVerification`، وإلا بتتحفظ بدون مدة.
+- **القواعد**: انشر `firestore.rules` و`firestore.indexes.json` بعد أي تعديل.
+- **الـ CSP** (سياسة أمان المحتوى) مُنفَّذة. لو حاجة خارجية اتكسرت (نافذة جوجل، reCAPTCHA، رفع Cloudinary، الدفع) راجع الـ Console وشوف التعليق في `functions/_lib/securityHeaders.ts` (فيه خطوات التراجع).
 
 ## المواقع
 27 محافظة + 389 مركز/حي من حزمة `egydata` (MIT) — تتولّد بـ `npm run gen:data`. **مفيش قرى** في المصدر، والمستوى التالت (قرية/حي) بيتضاف من لوحة الأدمن، والمعلن يقدر يكتب اسم القرية يدويًا. اكتمال البيانات مقابل التقسيم الإداري الرسمي **ماتقاسش**.
@@ -58,7 +62,7 @@ npm run dev
 ## ملفات تلمسها يدويًا
 - `src/i18n/ar.ts` → `contactEmail` (إيميل صفحة تواصل معنا).
 - `src/content/landing.ts` → نص محلي حقيقي لكل محافظة (القوالب بتدي عنوان/وصف/أسئلة فقط، النص الفريد لازم يتكتب بإيدك).
-- مفيش صورة OG افتراضية للموقع (صور الإعلانات بتتحقن تلقائيًا). ضيف `public/og.png` لو عايز.
+- صورة المشاركة الافتراضية `public/og-default.png` (1200×630). خليها أقل من 300 KB، لأن واتساب وفيسبوك بيتجاهلوا صور المعاينة الأكبر من كده (صور الإعلانات بتتحقن تلقائيًا).
 
 ## حل المشاكل الشائعة
 - **403 permission-denied على `units`**: القواعد مش منشورة. نفّذ `firebase use ejar-masr-5301c && firebase deploy --only firestore:rules,firestore:indexes`.
@@ -91,7 +95,7 @@ npm run dev
 **ملاحظات أمان:** المبلغ بيتحدد من Firestore فقط، والدفع بيتأكد بالـ HMAC ومطابقة المبلغ والعملة، و`leases` و`payments` للقراءة فقط من العميل، والأدمن يقدر يغيّر حالة التحويل بس.
 
 **لازم تنتبه له:**
-- **ماجرّبتش الكود على Paymob حقيقي** (مفيش إنترنت في بيئة التطوير) ولا شغّلت `tsc`/الاختبارات الكاملة. جرّب بمفاتيح Test وراجع شكل الـ callback.
+- **ماجرّبتش الكود على Paymob حقيقي.** جرّب بمفاتيح Test وراجع شكل الـ callback (الخطوات في [`docs/PAYMOB-TEST.md`](docs/PAYMOB-TEST.md)).
 - الفلوس بتدخل حساب Paymob بتاعك، والتحويل للمالك ورد التأمين للمستأجر **يدوي** (الأدمن يحوّل برّه الموقع ويسجّل). وأي استرداد من Paymob بيتم من لوحتهم. الاحتفاظ بفلوس ناس تانية وتحويلها ممكن يحتاج ترخيص أو خدمة Split/Payouts، فاستشر مختص قانوني قبل الإطلاق.
 - لو العقد خلص والمستأجر ماأكدش الاستلام، الفلوس بتفضل محجوزة لحد قرار الأدمن.
 

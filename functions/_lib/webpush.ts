@@ -3,19 +3,19 @@
  *  - RFC 8291 "Message Encryption for Web Push" + RFC 8188 (aes128gcm): the message is encrypted for the one device, so the push service
  *    (Google, Apple, Mozilla, Microsoft) can carry it but never read it;
  *  - RFC 8292 VAPID: our server proves who it is with an ES256 token, so only we can send to a device that subscribed to our site.
- * Pure of Firestore: everything here is deterministic given its inputs (tested against an independent decryptor).
+ * Pure of Firestore: everything here is deterministic given its inputs.
  */
 
-export interface PushSubscriptionKeys { endpoint: string; p256dh: string; auth: string }
+interface PushSubscriptionKeys { endpoint: string; p256dh: string; auth: string }
 
 const enc = new TextEncoder()
 
-export function b64urlToBytes(s: string): Uint8Array {
+function b64urlToBytes(s: string): Uint8Array {
   const b = s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')
   const bin = atob(b)
   return Uint8Array.from(bin, (c) => c.charCodeAt(0))
 }
-export function bytesToB64url(b: Uint8Array): string {
+function bytesToB64url(b: Uint8Array): string {
   let s = ''
   for (const x of b) s += String.fromCharCode(x)
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
@@ -57,7 +57,7 @@ async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, bytes: 
 }
 
 /** Largest plaintext one record can carry (4096-byte record - 16-byte tag - 1 delimiter byte). We send a single record. */
-export const MAX_PLAINTEXT = 4096 - 16 - 1
+const MAX_PLAINTEXT = 4096 - 16 - 1
 
 /**
  * Cloudflare's type definitions and the browser/Node ones disagree on three WebCrypto signatures (generateKey's return, exportKey('raw')'s return, and the
@@ -70,7 +70,7 @@ const ecdhBits = async (theirs: CryptoKey, mine: CryptoKey): Promise<Uint8Array>
   new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: theirs } as unknown as Parameters<typeof crypto.subtle.deriveBits>[0], mine, 256))
 
 /** RFC 8291 encryption of `plaintext` for one device. Returns the complete request body (aes128gcm header + ciphertext). */
-export async function encryptPayload(sub: Pick<PushSubscriptionKeys, 'p256dh' | 'auth'>, plaintext: Uint8Array, opts: { salt?: Uint8Array; senderKeys?: CryptoKeyPair } = {}): Promise<Uint8Array> {
+async function encryptPayload(sub: Pick<PushSubscriptionKeys, 'p256dh' | 'auth'>, plaintext: Uint8Array, opts: { salt?: Uint8Array; senderKeys?: CryptoKeyPair } = {}): Promise<Uint8Array> {
   if (plaintext.length > MAX_PLAINTEXT) throw new Error('push payload too large')
   const uaPublic = b64urlToBytes(sub.p256dh)
   const authSecret = b64urlToBytes(sub.auth)
@@ -98,7 +98,7 @@ export async function encryptPayload(sub: Pick<PushSubscriptionKeys, 'p256dh' | 
 }
 
 /** RFC 8292 token: audience = the push service's origin, valid 12 hours, signed ES256 (WebCrypto returns the raw r||s that JWT wants). */
-export async function vapidAuthorization(endpoint: string, vapid: { publicKey: string; privateKey: string; subject: string }, nowSec = Math.floor(Date.now() / 1000)): Promise<string> {
+async function vapidAuthorization(endpoint: string, vapid: { publicKey: string; privateKey: string; subject: string }, nowSec = Math.floor(Date.now() / 1000)): Promise<string> {
   const pub = b64urlToBytes(vapid.publicKey)
   const jwk = { kty: 'EC', crv: 'P-256', x: bytesToB64url(pub.slice(1, 33)), y: bytesToB64url(pub.slice(33, 65)), d: vapid.privateKey, ext: true }
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
@@ -108,7 +108,7 @@ export async function vapidAuthorization(endpoint: string, vapid: { publicKey: s
   return `vapid t=${signingInput}.${bytesToB64url(sig)}, k=${vapid.publicKey}`
 }
 
-export type PushResult = 'sent' | 'gone' | 'failed'
+type PushResult = 'sent' | 'gone' | 'failed'
 
 /**
  * Sends one message to one device. 'gone' (HTTP 404/410) means the person removed the app or revoked permission: the caller must forget the subscription.

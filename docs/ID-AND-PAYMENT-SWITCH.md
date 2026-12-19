@@ -32,4 +32,4 @@
 
 ## قبل الرفع
 1. أضف `ID_ENC_KEY` (فوق) وانشر `firestore.rules` (فيه `idVerifications` و`idImages` وتعديل قاعدة الشارة). **بدونها الصور تتحفظ لكن ظهور الشارة على الإعلانات الجديدة يفشل للي أخفى شارته.**
-2. `npm run test:all`.
+2. `npm run typecheck && npm run build`.

@@ -6,7 +6,7 @@ const BASE = 'https://accept.paymob.com'
 export const paymobConfigured = (env: Env): boolean =>
   Boolean(env.PAYMOB_SECRET_KEY && env.PAYMOB_PUBLIC_KEY && env.PAYMOB_INTEGRATION_IDS && env.PAYMOB_HMAC_SECRET)
 
-export interface IntentionInput {
+interface IntentionInput {
   amountCents: number; title: string; reference: string; paymentId: string
   name: string; email: string; phone: string; notificationUrl: string; redirectionUrl: string
 }
@@ -44,13 +44,13 @@ type Obj = Record<string, unknown>
 const at = (o: Obj, path: string): unknown => path.split('.').reduce<unknown>((a, k) => (a && typeof a === 'object' ? (a as Obj)[k] : undefined), o)
 const str = (v: unknown): string => (v === undefined || v === null ? '' : typeof v === 'boolean' ? (v ? 'true' : 'false') : String(v))
 
-export const HMAC_FIELDS = [
+const HMAC_FIELDS = [
   'amount_cents', 'created_at', 'currency', 'error_occured', 'has_parent_transaction', 'id', 'integration_id', 'is_3d_secure', 'is_auth',
   'is_capture', 'is_refunded', 'is_standalone_payment', 'is_voided', 'order.id', 'owner', 'pending', 'source_data.pan', 'source_data.sub_type',
   'source_data.type', 'success',
 ] as const
 
-export async function hmacSha512Hex(message: string, secret: string): Promise<string> {
+async function hmacSha512Hex(message: string, secret: string): Promise<string> {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign'])
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message))
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('')

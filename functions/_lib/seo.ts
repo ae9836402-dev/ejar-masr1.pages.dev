@@ -2,7 +2,7 @@ import locationsRaw from '../../src/data/locations.json'
 import { slugify } from '../../src/lib/slug'
 import type { Snapshot, WireDoc } from './listings'
 
-export interface Gov { id: string; name: string; nameEn: string; slug: string }
+interface Gov { id: string; name: string; nameEn: string; slug: string }
 export const GOVS: Gov[] = (locationsRaw as { governorates: { id: string; name: string; nameEn: string }[] }).governorates.map((g) => ({ ...g, slug: slugify(g.nameEn) }))
 export const govById = (id: unknown): Gov | undefined => GOVS.find((g) => g.id === id)
 

@@ -7,7 +7,7 @@ import { isQuotaError } from '../../lib/errors'
 import { ar } from '../../i18n/ar'
 import type { Unit } from '../../lib/types'
 
-export interface BlogTeaser { slug: string; title: string; description: string; cover: string; coverAlt: string }
+interface BlogTeaser { slug: string; title: string; description: string; cover: string; coverAlt: string }
 
 const POPULAR = ['القاهرة', 'الجيزة', 'الإسكندرية', 'الدقهلية', 'الشرقية', 'المنوفية', 'الغربية', 'أسيوط', 'سوهاج', 'جنوب سيناء', 'البحر الأحمر', 'الأقصر']
 

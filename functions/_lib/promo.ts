@@ -13,5 +13,4 @@ export async function loadPromo(env: Env): Promise<PromoSettings> {
   cache = { at: Date.now(), value }
   return value
 }
-export const resetPromoCache = (): void => { cache = null }
 

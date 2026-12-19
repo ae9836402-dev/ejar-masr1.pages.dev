@@ -15,10 +15,10 @@
 | 9 | ALT | ✅ | كل `<img>` فيه alt. المقالات: الفحص بيخصم من التقييم لو صورة من غير alt. (فاضي بس في معاينة الرفع للأدمن.) |
 | 10 | Schema | ✅ | إعلان: Offer + Breadcrumb · قوائم: ItemList · مقال: BlogPosting + FAQPage + Breadcrumb + VideoObject. |
 | 11 | ربط داخلي | ✅🔧 | الإعلان ↔ المحافظة/النوع. المقال فيه روابط داخلية إجبارية + مقالات ووحدات ذات صلة. أضفت رابط المدونة في الهيدر والفوتر. 🟡 لسه ما فيش "آخر المقالات" في الرئيسية. |
-| 12 | روابط مكسورة | 🟡 | فحوص e2e للموقع المنشور في `e2e/deployed.spec.ts` (يدوية) ومفيش كراولر روابط مكسورة صريح. استخدم Search Console ← Pages. |
+| 12 | روابط مكسورة | 🟡 | مفيش كراولر روابط مكسورة صريح. استخدم Search Console ← Pages. |
 | 13 | روابط بكلمات (slugs) | 🟡🔧 | المقالات ✅ عربي بكلمات البحث. **الإعلانات `/unit/<id>`: رقم عشوائي ❌.** صفحات المحافظات (`/rent/cairo/apartment`) كويسة. تغيير روابط الإعلانات يحتاج redirects ومش هغامر بيه بدون اختبار. |
 | 14 | تحسين الصور | ✅ | ضغط WebP عند الرفع (≤1.5MB، 1600px) + Cloudinary `f_auto,q_auto` + `srcset` + `loading=lazy` (الغلاف `fetchpriority=high`). |
-| 15 | Core Web Vitals | 🟡 | `lighthouse-budget.json` (LCP 3.5s) + preconnect + صفحات المدونة HTML بدون JS. الموقع الأساسي SPA فيه LCP أبطأ بطبيعته. **قيس بـ PageSpeed Insights.** |
+| 15 | Core Web Vitals | 🟡 | preconnect + صفحات المدونة HTML بدون JS. الموقع الأساسي SPA فيه LCP أبطأ بطبيعته. **قيس بـ PageSpeed Insights.** |
 | 16 | Mobile | ✅ | viewport + تصميم متجاوب + صفحات المدونة responsive. |
 | 17 | HTTPS | ✅ | Cloudflare Pages + HSTS. |
 | 18 | OG image | ✅ | `og-default.png` 1200×630 + صورة الإعلان/غلاف المقال + twitter cards. |

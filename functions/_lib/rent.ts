@@ -1,21 +1,21 @@
 /** Pure rent-schedule helpers. Shared by Pages Functions and the browser (no runtime deps). Dates are Cairo calendar days as 'YYYY-MM-DD'. */
 
-export type RentType = 'monthly' | 'daily'
+type RentType = 'monthly' | 'daily'
 const CYCLES = [1, 3, 6, 12] as const
 const MAX_MONTHS = 24
 const MAX_DAYS = 90
 const MAX_START_AHEAD_DAYS = 180
 
-export interface Terms { rentType: RentType; price: number; startDate: string; durationMonths?: number; days?: number; cycleMonths?: number }
-export interface ScheduleItem { index: number; from: string; to: string; dueDate: string; amount: number }
+interface Terms { rentType: RentType; price: number; startDate: string; durationMonths?: number; days?: number; cycleMonths?: number }
+interface ScheduleItem { index: number; from: string; to: string; dueDate: string; amount: number }
 export interface Limits { maxMonths: number; cycles: number[] }
 const DEFAULT_LIMITS: Limits = { maxMonths: MAX_MONTHS, cycles: [...CYCLES] }
-export type TermsResult = { ok: true; endDate: string; total: number; schedule: ScheduleItem[] } | { ok: false; message: string }
+type TermsResult = { ok: true; endDate: string; total: number; schedule: ScheduleItem[] } | { ok: false; message: string }
 
 /** A phone number as typed: digits, +, spaces, 8 to 20 characters. One definition for the browser form and the server check. */
 export const PHONE_RE = /^[0-9+ ]{8,20}$/
 
-export function parseYmd(s: unknown): { y: number; m: number; d: number } | null {
+function parseYmd(s: unknown): { y: number; m: number; d: number } | null {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null
   const y = Number(s.slice(0, 4)), m = Number(s.slice(5, 7)), d = Number(s.slice(8, 10))
   const t = new Date(Date.UTC(y, m - 1, d))
@@ -29,7 +29,7 @@ export function addDaysYmd(s: string, days: number): string {
 }
 
 /** Adds calendar months and clamps the day (31 Jan + 1 month = 28/29 Feb). */
-export function addMonthsYmd(s: string, months: number): string {
+function addMonthsYmd(s: string, months: number): string {
   const p = parseYmd(s)!
   const total = p.y * 12 + (p.m - 1) + months
   const y = Math.floor(total / 12), m = total % 12

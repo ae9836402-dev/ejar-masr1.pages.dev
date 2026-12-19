@@ -6,7 +6,7 @@
  */
 import locationsRaw from '../../src/data/locations.json'
 
-export interface BankTopic { topic: string; govId: string; typeId: string }
+interface BankTopic { topic: string; govId: string; typeId: string }
 interface Loc { governorates: { id: string; name: string }[]; areas: { id: string; govId: string; name: string }[] }
 const LOC = locationsRaw as Loc
 
@@ -43,7 +43,7 @@ const norm = (s: string): string => s.replace(/[إأآ]/g, 'ا').replace(/ى/g, 
  * (3) furnished + student patterns for the priority areas, (4) plain pattern for every other area. Names that exist in two governorates
  * (e.g. المطرية) get the governorate added so the two articles do not compete for the same phrase.
  */
-export function keywordBank(): BankTopic[] {
+function keywordBank(): BankTopic[] {
   const govName = new Map(LOC.governorates.map((g) => [g.id, g.name]))
   const govByName = new Map(LOC.governorates.map((g) => [g.name, g.id]))
   const counts = new Map<string, number>()

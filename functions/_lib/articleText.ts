@@ -32,8 +32,8 @@ export async function uniqueSlug(base: string, taken: (slug: string) => Promise<
 
 // ---------- safe markdown ----------
 export interface ArticleImage { id: string; alt: string; href?: string }
-export interface Heading { id: string; text: string; level: 2 | 3 }
-export interface RenderCtx { images: ArticleImage[]; imageUrl: (id: string, w: number) => string; videoHtml?: string; siteBase?: string }
+interface Heading { id: string; text: string; level: 2 | 3 }
+interface RenderCtx { images: ArticleImage[]; imageUrl: (id: string, w: number) => string; videoHtml?: string; siteBase?: string }
 
 const SAFE_URL = /^(?:\/(?!\/)[^\s"'<>\\]*|https?:\/\/[^\s"'<>\\]+)$/
 
@@ -48,7 +48,7 @@ function anchor(url: string, text: string, siteBase?: string): string {
  * Inline formatting. Order matters: links are lifted out FIRST (validated), everything else is HTML-escaped, then bold is applied.
  * Besides [text](url), a plain https://... written in the text becomes a clickable link too (the AI writer and editors often paste bare addresses).
  */
-export function renderInline(raw: string, siteBase?: string): string {
+function renderInline(raw: string, siteBase?: string): string {
   const links: string[] = []
   const lift = (html: string): string => { links.push(html); return `\u0000${links.length - 1}\u0000` }
   const withTokens = raw

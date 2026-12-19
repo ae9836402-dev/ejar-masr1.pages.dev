@@ -29,14 +29,14 @@ export interface PaySettings {
   payoutDays: number; refundDays: number; disputeDays: number // shown in the policy page
 }
 export type FeePayer = 'owner' | 'tenant' | 'split'
-export const PAY_DEFAULTS: PaySettings = {
+const PAY_DEFAULTS: PaySettings = {
   paymentsEnabled: true, platformFeePercent: 0, depositClaimDays: 3, maxLeaseMonths: 24, cycles: [1, 3, 6, 12],
   defaultReminderDays: 3, maxOpenRequests: 5, moveInReminderDays: 14,
   feePayer: 'owner', firstPayoutCapEgp: 20000, cancelAfterPayment: 'blocked', cancelFeePercent: 0, payoutDays: 3, refundDays: 7, disputeDays: 7,
 }
 const clamp = (v: unknown, min: number, max: number, d: number): number => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : d }
 
-export function normalizePaySettings(d: Record<string, unknown> | undefined): PaySettings {
+function normalizePaySettings(d: Record<string, unknown> | undefined): PaySettings {
   const cyc = Array.isArray(d?.cycles) ? (d!.cycles as unknown[]).map(Number).filter((c) => [1, 3, 6, 12].includes(c)) : []
   return {
     paymentsEnabled: d?.paymentsEnabled !== false,
@@ -82,5 +82,5 @@ export async function policyRequired(env: Env): Promise<boolean> {
   return pcache.visible
 }
 
-export type DepositMode = 'none' | 'held-claim' | 'held-auto'
+type DepositMode = 'none' | 'held-claim' | 'held-auto'
 export const depositModeOf = (v: unknown): DepositMode => (v === 'held-claim' || v === 'held-auto' ? v : 'none')

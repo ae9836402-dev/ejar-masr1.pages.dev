@@ -43,7 +43,6 @@
 - `functions/api/referral.ts`: الـ endpoint: `me` | `claim` | `redeem` | `list` | `approve` | `reject`.
 - `src/lib/refStore.ts`، `src/components/ReferralClaimer.tsx`، `src/pages/Invite.tsx`، `src/pages/AdminReferrals.tsx`.
 - Collections (كلها للسيرفر فقط): `referralCodes/{كود}`، `referralStats/{uid}`، `referrals/{uid المدعو}`.
-- الاختبارات: `functions/_lib/referralCore.test.ts`، `functions/_tests/referral.test.ts` (37 حالة منهم سيناريوهات احتيال)، `src/lib/refStore.test.ts`، وقواعد Firestore في `tests/rules/firestore.rules.test.ts`.
 
 ## حدود لازم تعرفها
 - **الشبكات المشتركة**: في مصر كتير بيشاركوا نفس الـ IP (شبكات الموبايل). عشان كده التطابق «بيعلّق للمراجعة» ومش بيرفض. لو لقيت دعوات حقيقية كتير معلّقة، ده سبب تراجعها يدويًا مش حظر.

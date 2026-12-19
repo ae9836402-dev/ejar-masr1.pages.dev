@@ -74,7 +74,7 @@ html.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.
 /* =====================================================================================================================
    SITE DESIGNS: the admin picks one in Admin > المظهر, it is stored in settings/app.design and put on <html data-design>.
    Everything below only changes colour tokens, fonts, radii and a few component skins, so every page follows the design.
-   (Keep the first :root and .dark blocks above untouched: src/lib/theme.test.ts reads them.)
+   (Keep the first :root and .dark blocks above untouched: src/lib/theme.ts reads the page colours from them.)
    ===================================================================================================================== */
 
 /* ---- classic: ivory page, navy + gold, square-ish corners (light mode only; dark mode keeps the charcoal palette) ---- */

@@ -26,9 +26,9 @@ const DIR_PATH = 'articleMeta/directory'
  * its 64-number duplicate fingerprint). Shard 0 is the original document and also records how many shards exist (`n`), so a site with few articles still
  * reads exactly ONE document. New articles go to the first shard with room; an existing article stays in its shard.
  */
-export const DIR_SHARDS = 6
-export const SHARD_BUDGET = 800_000 // bytes of JSON per shard (the hard limit is 1,048,487), leaving room for growth when an article is edited
-export const MAX_ARTICLES = 2500 // 6 shards x ~800 KB at ~1.7 KB per entry is about 2,800, so this stays safely under
+const DIR_SHARDS = 6
+const SHARD_BUDGET = 800_000 // bytes of JSON per shard (the hard limit is 1,048,487), leaving room for growth when an article is edited
+const MAX_ARTICLES = 2500 // 6 shards x ~800 KB at ~1.7 KB per entry is about 2,800, so this stays safely under
 const shardPath = (i: number): string => (i === 0 ? DIR_PATH : `${DIR_PATH}-${i + 1}`)
 const jsonBytes = (entries: DirEntry[]): number => new TextEncoder().encode(JSON.stringify({ entries })).length
 const ms = (d: unknown): number | null => (d instanceof Date ? d.getTime() : null)
@@ -43,7 +43,7 @@ function toEntry(a: ArticleDoc): DirEntry {
 }
 
 interface Shard { path: string; entries: DirEntry[]; updateTime?: string; exists: boolean }
-export interface Directory { entries: DirEntry[]; updateTime?: string; exists: boolean; shards: Shard[]; n: number }
+interface Directory { entries: DirEntry[]; updateTime?: string; exists: boolean; shards: Shard[]; n: number }
 const parseEntries = (d: { data: Record<string, unknown> } | null): DirEntry[] => {
   if (!d || typeof d.data.json !== 'string') return []
   try { return (JSON.parse(d.data.json) as { entries: DirEntry[] }).entries ?? [] } catch { return [] }

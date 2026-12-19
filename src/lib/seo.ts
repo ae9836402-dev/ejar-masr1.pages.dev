@@ -8,7 +8,7 @@ function setMeta(attr: 'name' | 'property', key: string, content: string): void 
   el.setAttribute('content', content)
 }
 
-export interface PageMeta { title: string; description?: string; noindex?: boolean; path?: string; image?: string }
+interface PageMeta { title: string; description?: string; noindex?: boolean; path?: string; image?: string }
 
 export function usePageMeta({ title, description, noindex, path, image }: PageMeta): void {
   useEffect(() => {

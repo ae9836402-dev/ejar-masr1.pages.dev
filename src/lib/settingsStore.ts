@@ -20,11 +20,11 @@ function readCache(): Cached | null {
   } catch { return null }
 }
 
-export function clearSettingsCache(): void {
+function clearSettingsCache(): void {
   try { localStorage.removeItem(KEY); sessionStorage.removeItem('ejar:settings:v1') } catch { /* ignore */ }
 }
 
-export function mergeSettings(d: Partial<AppSettings> | undefined): AppSettings {
+function mergeSettings(d: Partial<AppSettings> | undefined): AppSettings {
   return {
     ...DEFAULT_SETTINGS,
     ...(d ?? {}),

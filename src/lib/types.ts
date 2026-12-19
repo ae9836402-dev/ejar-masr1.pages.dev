@@ -1,6 +1,6 @@
 import type { DesignId } from './designIds'
 
-export type Role = 'user' | 'admin'
+type Role = 'user' | 'admin'
 export type AccountType = 'owner' | 'broker'
 export type RentType = 'monthly' | 'daily'
 export type UnitStatus = 'active' | 'hidden' | 'rented' | 'removed'
@@ -133,10 +133,10 @@ export interface ReportDoc {
   createdAt: Date | null
 }
 
-export type LeaseStatus = 'requested' | 'active' | 'rejected' | 'cancelled' | 'ended'
-export type PaymentStatus = 'due' | 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded'
-export type PayoutStatus = 'none' | 'held' | 'pending' | 'paid' | 'cancelled'
-export type DepositStatus = 'none' | 'unpaid' | 'held' | 'claimed' | 'disputed' | 'settled'
+type LeaseStatus = 'requested' | 'active' | 'rejected' | 'cancelled' | 'ended'
+type PaymentStatus = 'due' | 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded'
+type PayoutStatus = 'none' | 'held' | 'pending' | 'paid' | 'cancelled'
+type DepositStatus = 'none' | 'unpaid' | 'held' | 'claimed' | 'disputed' | 'settled'
 
 export interface Lease {
   id: string; unitId: string; unitTitle: string

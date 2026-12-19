@@ -5,9 +5,6 @@
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
     <!-- The hero image is the LCP element but React renders it after the JS bundle, so tell the browser about it from the start (high priority, small 640w file on phones). -->
     <link rel="preload" as="image" href="/design/classic-hero.webp" imagesrcset="/design/classic-hero-640.webp 640w, /design/classic-hero.webp 900w" imagesizes="(max-width: 900px) 360px, 520px" fetchpriority="high" />
-    <!-- The public settings are needed by every page for a first-time visitor, but the request used to start only after the JS bundle had downloaded and run. Starting it now (same URL and
-         credentials mode as fetchEdge in src/lib/edgeApi.ts) lets it travel alongside the bundle; the browser reuses the answer (the endpoint is cacheable for 60 s). -->
-    <link rel="preload" as="fetch" href="/api/settings" crossorigin="anonymous" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>إيجار مصر — شقق وغرف وفيلل ومحلات للإيجار في كل محافظات مصر</title>

@@ -27,7 +27,7 @@ export const dismissedRecently = (): boolean => {
 }
 export function rememberDismiss(): void { try { localStorage.setItem(DISMISS_KEY, String(Date.now())) } catch { /* storage may be blocked */ } }
 
-export interface InstallState {
+interface InstallState {
   /** Nothing to show: already installed / opened as an app, or this browser cannot install. */
   available: boolean
   /** true on iPhone / iPad: show the Share > Add to Home Screen steps instead of calling prompt(). */

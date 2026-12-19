@@ -1,7 +1,6 @@
 # dependencies and build output
 node_modules/
 dist/
-coverage/
 .wrangler/
 .vite/
 
@@ -20,12 +19,7 @@ firebase-debug.log
 firestore-debug.log
 ui-debug.log
 
-# test and tool output
-playwright-report/
-test-results/
+# logs and OS files
 *.log
 .DS_Store
 Thumbs.db
-
-# desloppify: local scan state (per the tool docs it must not be committed)
-.desloppify/

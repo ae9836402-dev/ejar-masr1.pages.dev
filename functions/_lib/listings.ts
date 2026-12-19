@@ -16,14 +16,14 @@ import { commit, getDocument, runQuery } from './firestore'
 import { toWire } from './wire'
 import { isFeaturedFor } from './promoCore'
 
-export const SNAPSHOT_LIMIT = 300
+const SNAPSHOT_LIMIT = 300
 const DAILY_READ_BUDGET = 12_000
 
 export type WireDoc = { id: string; data: Record<string, unknown> }
 export interface Snapshot { builtAt: number; truncated: boolean; units: WireDoc[] }
 
 /** Minutes between refreshes: 5 for small catalogues, longer as it grows (never more than 60). */
-export const refreshMinutes = (count: number): number => Math.min(60, Math.max(5, Math.ceil((Math.max(count, 1) * 1440) / DAILY_READ_BUDGET)))
+const refreshMinutes = (count: number): number => Math.min(60, Math.max(5, Math.ceil((Math.max(count, 1) * 1440) / DAILY_READ_BUDGET)))
 
 const slim = (data: Record<string, unknown>): Record<string, unknown> => {
   const d = toWire(data) as Record<string, unknown>
@@ -51,8 +51,8 @@ async function loadSnapshot(env: Env): Promise<Snapshot> {
   try { return await rebuild(env) } catch (e) { if (stored) return stored; throw e }
 }
 
-export type SortKey = 'newest' | 'priceAsc' | 'priceDesc'
-export interface PageQuery { gov?: string; rent?: string; sort: SortKey; n: number; after: { v: number; id: string } | null; now: number }
+type SortKey = 'newest' | 'priceAsc' | 'priceDesc'
+interface PageQuery { gov?: string; rent?: string; sort: SortKey; n: number; after: { v: number; id: string } | null; now: number }
 
 const tsOf = (v: unknown): number | null => (v && typeof v === 'object' && typeof (v as { __ts?: unknown }).__ts === 'number' ? (v as { __ts: number }).__ts : null)
 

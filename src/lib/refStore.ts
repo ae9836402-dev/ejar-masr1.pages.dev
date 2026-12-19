@@ -6,7 +6,7 @@
 import { normalizeCode } from '../../functions/_lib/referralCore'
 
 const KEY = 'ejar_ref'
-export const REF_KEEP_MS = 30 * 86_400_000
+const REF_KEEP_MS = 30 * 86_400_000
 
 export function captureRef(search: string = typeof window === 'undefined' ? '' : window.location.search, now: number = Date.now()): void {
   try {

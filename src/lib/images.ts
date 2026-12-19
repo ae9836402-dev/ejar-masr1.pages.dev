@@ -2,7 +2,7 @@ import { apiPost } from './api'
 import { NO_IMAGE_URL, isValidImageId } from '../../functions/_lib/logic'
 
 /** Provider-agnostic image layer. Swap `cloudinaryProvider` for another implementation to change vendor. */
-export interface ImageProvider {
+interface ImageProvider {
   upload(file: Blob): Promise<string> // returns an opaque image id stored in Firestore
   url(id: string, opts?: { w?: number; h?: number }): string
 }
@@ -30,7 +30,7 @@ export async function compressToWebP(file: File): Promise<Blob> {
   throw new Error('حجم الصورة كبير حتى بعد الضغط. جرّب صورة أصغر')
 }
 
-export const cloudinaryProvider: ImageProvider = {
+const cloudinaryProvider: ImageProvider = {
   async upload(file) {
     const sig = await apiPost<SignResponse>('/api/sign-upload', {})
     const form = new FormData()

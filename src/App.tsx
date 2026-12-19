@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { RequireAuth } from './components/RequireAuth'
@@ -9,11 +9,9 @@ import { useSettings } from './contexts/SettingsContext'
 import { QuotaNotice, Spinner } from './components/ui'
 import Home from './pages/Home'
 
-// The three pages people go to next from almost anywhere. The loaders are named so the same download can be started early (see useWarmRoutes) and reused by lazy().
-const load = { search: () => import('./pages/Search'), unit: () => import('./pages/UnitDetail'), login: () => import('./pages/Auth') }
-const Search = lazy(load.search)
-const UnitDetail = lazy(load.unit)
-const Auth = lazy(load.login)
+const Search = lazy(() => import('./pages/Search'))
+const UnitDetail = lazy(() => import('./pages/UnitDetail'))
+const Auth = lazy(() => import('./pages/Auth'))
 const Account = lazy(() => import('./pages/Account'))
 const Notifications = lazy(() => import('./pages/Notifications'))
 const MyData = lazy(() => import('./pages/MyData'))
@@ -39,25 +37,8 @@ const AdminSystem = lazy(() => import('./pages/AdminSystem'))
 const StaticPage = lazy(() => import('./pages/StaticPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
-/**
- * Once the first screen is up and the browser is idle, fetch the next likely pages (about 10 KB gzip in all) so tapping a search or an ad opens instantly instead of
- * waiting for a download. Skipped on data-saver mode and slow (2G) connections, where every byte counts more than the saved wait.
- */
-function useWarmRoutes(): void {
-  useEffect(() => {
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
-    if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? '')) return
-    const run = (): void => { for (const f of Object.values(load)) void f().catch(() => undefined) } // a failed early download is harmless: the real navigation tries again
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }
-    if (w.requestIdleCallback) { const id = w.requestIdleCallback(run, { timeout: 4000 }); return () => w.cancelIdleCallback?.(id) }
-    const t = window.setTimeout(run, 2500)
-    return () => window.clearTimeout(t)
-  }, [])
-}
-
 export default function App() {
   const { quotaExceeded } = useSettings()
-  useWarmRoutes()
   return (
     <>
       <BackgroundChecks />

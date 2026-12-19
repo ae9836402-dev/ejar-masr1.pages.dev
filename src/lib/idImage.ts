@@ -1,13 +1,13 @@
-/** Shrinks an ID photo in the browser before upload: one JPEG under ~280 KB (the server accepts up to 300 KB). Pure helpers are exported for tests. */
+/** Shrinks an ID photo in the browser before upload: one JPEG under ~280 KB (the server accepts up to 300 KB). */
 const ID_TARGET_BYTES = 280_000
 
 /** Largest size that keeps the aspect ratio and fits in `max` x `max` (never enlarges). */
-export function fitSize(w: number, h: number, max: number): { w: number; h: number } {
+function fitSize(w: number, h: number, max: number): { w: number; h: number } {
   const k = Math.min(1, max / Math.max(w, h))
   return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) }
 }
 /** Decoded size of a base64 data URL. */
-export const dataUrlBytes = (u: string): number => Math.floor(((u.length - (u.indexOf(',') + 1)) * 3) / 4)
+const dataUrlBytes = (u: string): number => Math.floor(((u.length - (u.indexOf(',') + 1)) * 3) / 4)
 
 async function load(file: File): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(file)

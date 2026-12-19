@@ -3,13 +3,13 @@ import { pushForWrites } from './push'
 import { accessToken } from './google'
 import { assertFsPath, isSafeFsSegment } from './fsPath'
 
-export type FsValue = Record<string, unknown>
+type FsValue = Record<string, unknown>
 export type Doc = { id: string; data: Record<string, unknown>; /** RFC 3339 time of the last write; used for optimistic concurrency (see commitGuarded). */ updateTime?: string }
 
 /** Thrown when a write lost a race: the document changed after it was read, or it already exists. Mapped to HTTP 409 by errorResponse. */
 export class ConflictError extends Error { constructor(message: string) { super(message); this.name = 'ConflictError' } }
 
-export function decodeValue(v: FsValue): unknown {
+function decodeValue(v: FsValue): unknown {
   if ('stringValue' in v) return v.stringValue
   if ('integerValue' in v) return Number(v.integerValue)
   if ('doubleValue' in v) return v.doubleValue
@@ -20,10 +20,10 @@ export function decodeValue(v: FsValue): unknown {
   if ('mapValue' in v) return decodeFields((v.mapValue as { fields?: Record<string, FsValue> }).fields ?? {})
   return undefined
 }
-export function decodeFields(f: Record<string, FsValue>): Record<string, unknown> {
+function decodeFields(f: Record<string, FsValue>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, decodeValue(v)]))
 }
-export function encodeValue(v: unknown): FsValue {
+function encodeValue(v: unknown): FsValue {
   if (v === null || v === undefined) return { nullValue: null }
   if (typeof v === 'string') return { stringValue: v }
   if (typeof v === 'boolean') return { booleanValue: v }
@@ -55,7 +55,7 @@ export async function listIds(env: Env, collectionPath: string, limit = 200): Pr
   return (d.documents ?? []).map((x) => x.name.split('/').pop() ?? '').filter(Boolean)
 }
 
-export interface QueryOpts {
+interface QueryOpts {
   collection: string
   where?: { field: string; op: 'EQUAL' | 'GREATER_THAN' | 'LESS_THAN_OR_EQUAL'; value: unknown }[]
   orderBy?: { field: string; dir: 'ASCENDING' | 'DESCENDING' }
@@ -91,7 +91,7 @@ export type Write =
   | { kind: 'delete'; path: string }
 
 /** Runs work after the response has been sent (Pages `waitUntil`). */
-export type Background = (work: Promise<unknown>) => void
+type Background = (work: Promise<unknown>) => void
 
 export async function commit(env: Env, writes: Write[], background?: Background): Promise<void> {
   const name = (p: string) => { assertFsPath(p, 'doc'); return `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/${p}` }

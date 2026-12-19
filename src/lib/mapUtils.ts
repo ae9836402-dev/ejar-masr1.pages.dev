@@ -1,14 +1,14 @@
-/** Pure helpers behind the map components (no Leaflet, no DOM), so they can be tested. */
+/** Pure helpers behind the map components (no Leaflet, no DOM). */
 
 export interface Pin { lat: number; lng: number }
 export const EGYPT_CENTER: [number, number] = [26.8, 30.8]
 export const inEgypt = (p: Pin): boolean => Number.isFinite(p.lat) && Number.isFinite(p.lng) && p.lat >= 21.5 && p.lat <= 32 && p.lng >= 24.5 && p.lng <= 37
 
 /** 6 decimals is about 10 cm: more is false precision. */
-export const roundCoord = (n: number): number => Math.round(n * 1e6) / 1e6
+const roundCoord = (n: number): number => Math.round(n * 1e6) / 1e6
 export const toPin = (lat: number, lng: number): Pin => ({ lat: roundCoord(lat), lng: roundCoord(lng) })
 
-export interface TileSet { url: string; attribution: string; maxZoom: number; subdomains: string; retina: boolean }
+interface TileSet { url: string; attribution: string; maxZoom: number; subdomains: string; retina: boolean }
 const OSM_ATTR = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 /**
  * OpenStreetMap's standard tiles: free and need no API key. (CARTO's raster basemaps now stamp "API KEY REQUIRED" over every tile, and that is an image
@@ -43,8 +43,8 @@ export function parseGeocode(raw: unknown): Place[] {
 }
 
 // ---------- clustering ----------
-export interface Point { id: string; x: number; y: number }
-export interface Cluster { ids: string[]; x: number; y: number }
+interface Point { id: string; x: number; y: number }
+interface Cluster { ids: string[]; x: number; y: number }
 /**
  * Groups points that are closer than about `cell` pixels (screen pixels at the current zoom), so overlapping price tags turn into one numbered bubble
  * that splits as you zoom in. Order is stable and every point lands in exactly one cluster.

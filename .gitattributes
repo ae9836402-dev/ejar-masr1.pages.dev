@@ -1,0 +1,2 @@
+# Keep line endings as LF on every machine. The Content-Security-Policy contains the hash of the inline script in index.html: a CRLF checkout would change that hash and the browser would block the script.
+* text=auto eol=lf

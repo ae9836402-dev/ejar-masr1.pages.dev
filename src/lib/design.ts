@@ -3,7 +3,7 @@ import { DEFAULT_DESIGN, DESIGNS, normalizeDesign, type DesignId } from './desig
 export type { DesignId }
 
 /** localStorage key read by the inline script in index.html, so the right design is on screen before the first paint. */
-export const DESIGN_KEY = 'ejar:design'
+const DESIGN_KEY = 'ejar:design'
 const FONT_LINK_ID = 'ejar-design-fonts'
 /** Fonts only the royal design needs (classic already loads its own in index.html), so classic visitors never download them. */
 const ROYAL_FONTS = 'https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&family=Montserrat:wght@700;800&display=swap'

@@ -8,7 +8,7 @@ export async function logAudit(action: string, targetType: string, targetId: str
   await addDoc(collection(db, 'auditLogs'), { adminId: u.uid, adminEmail: u.email ?? '', action, targetType, targetId, details, createdAt: serverTimestamp() })
 }
 
-export type AdminNoticeKind = 'unit-hidden' | 'unit-unhidden' | 'unit-removed' | 'user-banned' | 'user-unbanned' | 'duration' | 'duration-bulk'
+type AdminNoticeKind = 'unit-hidden' | 'unit-unhidden' | 'unit-removed' | 'user-banned' | 'user-unbanned' | 'duration' | 'duration-bulk'
 export interface AdminNoticeItem { uid: string; unitId?: string; title?: string; until?: string; count?: number }
 
 /** Tells members about an admin action. Sent through the server (/api/admin-notify) so it also reaches their phones, not only their inbox. At most 5 people per request; never throws (the admin action itself already succeeded). Returns false when some notices could not be sent. */

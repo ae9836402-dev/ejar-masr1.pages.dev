@@ -3,7 +3,7 @@ import { escapeHtml, safeJsonLd } from './logic'
 import { siteUrl } from './env'
 import { BRAND } from '../../src/lib/brand'
 
-export interface PageSeo {
+interface PageSeo {
   title: string
   description: string
   path: string

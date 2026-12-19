@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 const KEY = 'ejar:compare'
-export const MAX_COMPARE = 3
+const MAX_COMPARE = 3
 const listeners = new Set<() => void>()
 let cache: string[] = read()
 
@@ -17,7 +17,7 @@ function write(ids: string[]): void {
   listeners.forEach((l) => l())
 }
 
-export function addToCompare(id: string): 'added' | 'exists' | 'full' {
+function addToCompare(id: string): 'added' | 'exists' | 'full' {
   if (cache.includes(id)) return 'exists'
   if (cache.length >= MAX_COMPARE) return 'full'
   write([...cache, id])

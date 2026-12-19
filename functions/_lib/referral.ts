@@ -18,7 +18,6 @@ export async function loadReferral(env: Env): Promise<ReferralSettings> {
   cache = { at: Date.now(), value }
   return value
 }
-export const resetReferralCache = (): void => { cache = null }
 
 /** A one-way fingerprint of a network address (never the address itself): enough to notice "same network", useless to anyone who gets the database. */
 export async function ipHashOf(env: Env, ip: string | null | undefined): Promise<string> {
@@ -31,7 +30,7 @@ export async function ipHashOf(env: Env, ip: string | null | undefined): Promise
  * Is this member's email address verified? Asked of Firebase Auth itself (not read from a token, which can be an hour stale and which the member
  * controls the timing of). Anything unclear counts as NOT verified: a reward is never granted on a guess.
  */
-export async function emailVerifiedOf(env: Env, uid: string): Promise<boolean> {
+async function emailVerifiedOf(env: Env, uid: string): Promise<boolean> {
   try {
     const res = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/accounts:lookup`, {
       method: 'POST', headers: { Authorization: `Bearer ${await accessToken(env)}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ localId: [uid] }),
@@ -45,7 +44,6 @@ export async function emailVerifiedOf(env: Env, uid: string): Promise<boolean> {
 const VERIFIED_TTL_MS = 10 * 60_000
 const VERIFIED_MAX = 2000
 const verifiedSeen = new Map<string, number>()
-export const resetVerifiedCache = (): void => verifiedSeen.clear()
 
 /**
  * emailVerifiedOf() with a short memory of POSITIVE answers only, for the hot path (revealing a phone number). It is a network call to Firebase Auth, and a member whose

@@ -12,8 +12,8 @@ import { HttpError } from './http'
 import { getSnapshot, type Snapshot } from './listings'
 import { GOVS } from './seo'
 
-export interface Topic { topic: string; govId: string; typeId: string }
-export interface ArticleSettings {
+interface Topic { topic: string; govId: string; typeId: string }
+interface ArticleSettings {
   enabled: boolean; mode: 'review' | 'auto'; everyHours: number; dailyMax: number; minScore: number; topics: Topic[]; cursor: number; loop: boolean
   lastRunAt: number | null; lastResult: string; lastError: string; dayKey: string; todayCount: number
   /** Standing writing rules, site features, approved facts and the research switch (admin-edited, see articleEditor.ts) */
@@ -84,8 +84,8 @@ export async function planArticles(env: Env, o: { topic: string; count: number; 
 }
 
 // ---------- writing one article ----------
-export interface WriteParams { item: PlanItem; topic: string; govId: string; typeId: string; autoPublish: boolean; minScore: number; now: Date; /** Admin-edited rules, features, facts and research switch (omitted = none of these) */ editor?: EditorSettings; /** Extra rules for THIS article only */ instructions?: string }
-export interface WriteResult { article: ArticleDoc; entry: DirEntry; published: boolean; why: string[] }
+interface WriteParams { item: PlanItem; topic: string; govId: string; typeId: string; autoPublish: boolean; minScore: number; now: Date; /** Admin-edited rules, features, facts and research switch (omitted = none of these) */ editor?: EditorSettings; /** Extra rules for THIS article only */ instructions?: string }
+interface WriteResult { article: ArticleDoc; entry: DirEntry; published: boolean; why: string[] }
 
 /** Real photos of real listings in the article's governorate: relevant, free, and each one links to the listing. */
 function listingImages(snap: Snapshot | null, govId: string, typeId: string) {
@@ -105,7 +105,7 @@ function ensureInternalLinks(body: string, links: { path: string; hint: string }
   return `${body.trimEnd()}\n\n## روابط تفيدك في بحثك\n\n${extra.map((l) => `- [${l.hint}](${l.path})`).join('\n')}\n`
 }
 /** Every generated article ends with a link to the site itself. `{{site}}` becomes the current domain when the page is rendered (so a domain change needs no edits). Added by code: the model's text is stripped of `{{...}}`. */
-export function ensureSiteLink(body: string): string {
+function ensureSiteLink(body: string): string {
   if (body.includes('{{site}}')) return body
   return `${body.trimEnd()}\n\nتقدر تدوّر على وحدتك وتتواصل مع المالك مباشرة من خلال [موقع إيجار مصر]({{site}}/search).\n`
 }
@@ -189,7 +189,7 @@ export async function writeArticle(env: Env, p: WriteParams): Promise<WriteResul
 
 // ---------- the scheduler ----------
 const dayKey = (d: Date): string => d.toISOString().slice(0, 10)
-export interface CronResult { published: number; generated: string | null; skipped: string | null; error: string | null }
+interface CronResult { published: number; generated: string | null; skipped: string | null; error: string | null }
 
 /**
  * One scheduler tick (called every few hours by a GitHub Action). It publishes scheduled articles whose time has come and, if automation is on and an

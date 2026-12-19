@@ -40,7 +40,7 @@ export function mapUnit(id: string, d: DocumentData): Unit {
 }
 
 /** Filters that Firestore cannot combine without a composite index per combination are applied client-side. */
-export function matchesFilters(u: Unit, f: SearchFilters, now: Date = new Date()): boolean {
+function matchesFilters(u: Unit, f: SearchFilters, now: Date = new Date()): boolean {
   if (u.status !== 'active' || isExpired(u.expiresAt, now)) return false
   if (f.governorateId && u.governorateId !== f.governorateId) return false
   if (f.areaId && u.areaId !== f.areaId) return false
@@ -70,7 +70,7 @@ export const categoryFilterCount = (f: SearchFilters): number =>
 /** Where "load more" continues from: a Firestore snapshot (direct read) or the edge API's opaque token plus the id of the last listing. */
 export type SearchCursor = QueryDocumentSnapshot | { api: string; id: string }
 const isApiCursor = (c: SearchCursor): c is { api: string; id: string } => 'api' in c
-export interface Page { items: Unit[]; cursor: SearchCursor | null; done: boolean; reads: number }
+interface Page { items: Unit[]; cursor: SearchCursor | null; done: boolean; reads: number }
 
 interface Round { docs: { id: string; data: DocumentData }[]; next: SearchCursor | null; full: boolean }
 

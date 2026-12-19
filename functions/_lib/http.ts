@@ -28,7 +28,7 @@ export function errorResponse(e: unknown): Response {
   return json({ error: 'server', message: 'حصل خطأ في السيرفر، حاول مرة تانية' }, 500)
 }
 
-export interface AuthedUser { uid: string; data: Record<string, unknown>; isAdmin: boolean }
+interface AuthedUser { uid: string; data: Record<string, unknown>; isAdmin: boolean }
 
 /** Verifies the Firebase ID token and loads the user profile. Banned or profile-less users are rejected. */
 export async function requireUser(request: Request, env: Env, opts: { admin?: boolean } = {}): Promise<AuthedUser> {

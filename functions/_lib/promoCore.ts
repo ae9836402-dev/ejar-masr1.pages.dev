@@ -5,7 +5,7 @@
  * prices come from `settings/promo` (admin-edited), a request only records "I paid X, reference Y", and approval is a human decision.
  */
 
-export interface Plan { id: string; name: string; price: number; days: number; revealLimit: number; /** 0 = unlimited */ maxAds: number; /** Free "first in the governorate" featured periods included in each paid period (the member uses them on their own ads). 0 = none. */ featuredCredits: number }
+interface Plan { id: string; name: string; price: number; days: number; revealLimit: number; /** 0 = unlimited */ maxAds: number; /** Free "first in the governorate" featured periods included in each paid period (the member uses them on their own ads). 0 = none. */ featuredCredits: number }
 export interface PromoSettings {
   /** Master switch for ALL paid promotion (featured ads and plans). Off = the plans page shows "closed" and new requests are refused; what was already approved keeps running. */
   enabled: boolean
@@ -28,9 +28,9 @@ export const DEFAULT_PROMO: PromoSettings = {
 }
 
 const METHODS = ['vodafone', 'instapay'] as const
-export type Method = (typeof METHODS)[number]
+type Method = (typeof METHODS)[number]
 const SCOPES = ['gov', 'all'] as const
-export type Scope = (typeof SCOPES)[number]
+type Scope = (typeof SCOPES)[number]
 
 const num = (v: unknown, min: number, max: number, d: number): number => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : d }
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, max) : '')
@@ -59,7 +59,7 @@ export function normalizePromo(raw: unknown): PromoSettings {
 }
 
 // ---------- plans on a user ----------
-export interface ActivePlan { id: string; name: string; until: Date; revealLimit: number; maxAds: number; creditsLeft: number }
+interface ActivePlan { id: string; name: string; until: Date; revealLimit: number; maxAds: number; creditsLeft: number }
 
 /** The plan stored on the user's profile, if it has not expired. Limits are the ones stored at approval time, so later price/limit edits never shrink a plan someone already paid for. */
 export function activePlan(user: Record<string, unknown> | null | undefined, now: Date = new Date()): ActivePlan | null {
@@ -99,7 +99,7 @@ export function isFeaturedFor(unit: Record<string, unknown>, now: number, govFil
 }
 
 // ---------- requests ----------
-export interface RequestInput { kind: 'featured' | 'plan'; unitId?: string; scope?: Scope; planId?: string; method: Method; reference: string }
+interface RequestInput { kind: 'featured' | 'plan'; unitId?: string; scope?: Scope; planId?: string; method: Method; reference: string }
 const REFERENCE = /^[\p{L}\p{N}\-_. #]{4,40}$/u
 
 /** Validates the shape only; ownership, prices and duplicates are checked by the endpoint against stored data. */

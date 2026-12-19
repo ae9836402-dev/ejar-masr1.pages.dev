@@ -13,8 +13,6 @@ let downUntil = 0
 
 export const edgeAvailable = (): boolean => Date.now() >= downUntil
 export const markEdgeDown = (): void => { downUntil = Date.now() + COOL_OFF_MS }
-/** For tests. */
-export const resetEdge = (): void => { downUntil = 0 }
 
 export async function fetchEdge<T>(path: string, timeoutMs = TIMEOUT_MS): Promise<T> {
   const ctl = new AbortController()

@@ -9,7 +9,7 @@ import type { Env } from './env'
 const PREFIX = 'enc1:'
 const KEY_RE = /^[A-Za-z0-9+/]{43}=$/
 export const idKeyOk = (env: Env): boolean => KEY_RE.test((env.ID_ENC_KEY ?? '').trim())
-export const isEncrypted = (v: unknown): v is string => typeof v === 'string' && v.startsWith(PREFIX)
+const isEncrypted = (v: unknown): v is string => typeof v === 'string' && v.startsWith(PREFIX)
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x4000) s += String.fromCharCode(...b.subarray(i, i + 0x4000)); return btoa(s) }
 const fromB64 = (s: string): Uint8Array => { const bin = atob(s); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out }

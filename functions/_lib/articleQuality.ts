@@ -9,20 +9,20 @@ export const BANNED_PHRASES = [
   'لا يمكن إنكار', 'يلعب دورا حيويا', 'يلعب دورًا حيويًا', 'يلعب دورًا محوريًا', 'في ظل الظروف الراهنة', 'سواء كنت مستأجرا أو مالكا', 'مفتاح النجاح', 'خطوة نحو مستقبل أفضل',
 ]
 
-export interface QualityInput {
+interface QualityInput {
   title: string; description: string; slug: string; body: string; primary: string; secondary: string[]
   faq: { q: string; a: string }[]; images: { alt: string }[]
   /** The site-data text the writer was given. When present, any price/count in the article that is not in it is flagged as invented. */
   facts?: string
 }
-export interface Quality {
+interface Quality {
   score: number
   issues: string[]
   stats: { words: number; h2: number; density: number; primaryCount: number; internalLinks: number; banned: string[] }
 }
 
 const norm = (s: string): string => normalizeArabic(s).toLowerCase()
-export function countPhrase(text: string, phrase: string): number {
+function countPhrase(text: string, phrase: string): number {
   const p = norm(phrase).trim()
   if (!p) return 0
   return norm(text).split(p).length - 1
@@ -32,7 +32,7 @@ export function countPhrase(text: string, phrase: string): number {
 /** Western digits, so "٢٥٠٠" and "2500" compare equal. */
 const westernDigits = (s: string): string => s.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/(\d)[,٬](?=\d{3}(?!\d))/g, '$1')
 /** Numbers a reader would take as a fact (3+ digits, or a percentage), minus plausible years. Small numbers ("3 أسئلة", "5 خطوات") are ignored. */
-export function factualNumbers(text: string): string[] {
+function factualNumbers(text: string): string[] {
   const out = new Set<string>()
   for (const m of westernDigits(text).matchAll(/\d+(?:\.\d+)?\s*%?/g)) {
     const raw = m[0].trim(); const n = Number(raw.replace('%', ''))
@@ -117,20 +117,6 @@ function shingles(text: string, n = 5): Set<string> {
   for (let i = 0; i + n <= w.length; i++) out.add(w.slice(i, i + n).join(' '))
   return out
 }
-/** 0..1: how much of the two texts is the same run of five words. Two articles on the same topic with different angles are well under 0.2. */
-export function similarity(a: string, b: string): number {
-  const x = shingles(a); const y = shingles(b)
-  if (!x.size || !y.size) return 0
-  let common = 0
-  for (const s of x) if (y.has(s)) common++
-  return common / (x.size + y.size - common)
-}
-export function mostSimilar(body: string, others: { slug: string; body: string }[]): { slug: string; score: number } | null {
-  let best: { slug: string; score: number } | null = null
-  for (const o of others) { const score = similarity(body, o.body); if (!best || score > best.score) best = { slug: o.slug, score: Math.round(score * 100) / 100 } }
-  return best
-}
-
 // ---------- MinHash: a 64-number fingerprint per article, so duplicates can be found without reading every article body ----------
 const SIG = 64
 const P = 2147483647 // 2^31 - 1

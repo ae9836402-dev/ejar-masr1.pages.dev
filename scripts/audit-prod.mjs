@@ -1,4 +1,4 @@
-// Production dependency audit. Fails on any high/critical advisory EXCEPT the ones reviewed in docs/SECURITY-REVIEW.md
+// Production dependency audit. Fails on any high/critical advisory EXCEPT the ones listed below
 // (they do not reach the deployed site). Any NEW vulnerable package still fails the build, and the exception list expires
 // so it cannot be forgotten.
 import { spawnSync } from 'node:child_process'
@@ -6,8 +6,8 @@ import { spawnSync } from 'node:child_process'
 // Re-review date: after this the exceptions stop applying and the job fails until they are fixed or renewed on purpose.
 const EXPIRES = '2027-03-01'
 
-// Reviewed packages (see "نتيجة npm audit" in docs/SECURITY-REVIEW.md):
-// - @grpc/grpc-js chain (firebase, @firebase/firestore, @firebase/firestore-compat): loaded by Firestore in Node only (e.g. the rules tests); the browser build
+// Reviewed packages:
+// - @grpc/grpc-js chain (firebase, @firebase/firestore, @firebase/firestore-compat): loaded by Firestore in Node only; the browser build
 //   uses the web transport, so none of it is in the deployed bundle (checked: no grpc/websocket-driver in dist/).
 // Keep this list as short as the current report: a package that no longer appears must not stay exempt, or a FUTURE advisory on it would be silently accepted.
 const ACCEPTED = new Set(['@grpc/grpc-js', '@firebase/firestore', '@firebase/firestore-compat', 'firebase'])

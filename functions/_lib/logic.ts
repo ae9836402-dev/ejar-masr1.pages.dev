@@ -1,6 +1,6 @@
-/** Pure helpers (unit-tested in logic.test.ts). */
+/** Pure helpers shared by the Pages Functions and the browser app (no environment, no network). */
 
-export async function sha1Hex(s: string): Promise<string> {
+async function sha1Hex(s: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s))
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }

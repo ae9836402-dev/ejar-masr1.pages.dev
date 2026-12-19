@@ -7,7 +7,7 @@ import { rt } from '../i18n/rent'
 import { db } from '../lib/firebase'
 import { Field, Spinner } from './ui'
 
-export type PayoutMethod = 'wallet' | 'instapay' | 'bank'
+type PayoutMethod = 'wallet' | 'instapay' | 'bank'
 
 export function PayoutForm() {
   const { user } = useAuth()

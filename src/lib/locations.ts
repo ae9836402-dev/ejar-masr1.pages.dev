@@ -2,9 +2,9 @@ import raw from '../data/locations.json'
 import type { LocItem } from './types'
 import { slugify } from './slug'
 
-export interface Gov { id: string; name: string; nameEn: string; slug: string }
-export interface Area { id: string; govId: string; name: string }
-export interface Locality { id: string; areaId: string; name: string }
+interface Gov { id: string; name: string; nameEn: string; slug: string }
+interface Area { id: string; govId: string; name: string }
+interface Locality { id: string; areaId: string; name: string }
 export interface LocationTree {
   govs: Gov[]
   areasByGov: Record<string, Area[]>
@@ -18,8 +18,6 @@ interface RawData {
   areas: { id: string; govId: string; name: string }[]
 }
 const data = raw as RawData
-
-export const STATIC_COUNTS = { governorates: data.governorates.length, areas: data.areas.length }
 
 /** Static open dataset (egydata, MIT) merged with admin edits stored in settings/locations. */
 export function buildLocations(custom: LocItem[] = []): LocationTree {

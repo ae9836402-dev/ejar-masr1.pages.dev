@@ -8,13 +8,13 @@ import type { Env } from './env'
 import { getDocument } from './firestore'
 
 const DOC_TYPES = ['national_id', 'passport'] as const
-export type DocType = (typeof DOC_TYPES)[number]
+type DocType = (typeof DOC_TYPES)[number]
 /** One photo, after the browser has resized it. Two photos + the base64 overhead must stay under Firestore's 1 MB document limit. */
-export const MAX_IMG_BYTES = 300_000
+const MAX_IMG_BYTES = 300_000
 const MIN_IMG_BYTES = 5_000
 
 /** "data:image/jpeg;base64,..." that really is a JPEG of a sensible size (checks the magic bytes, not just the label). */
-export function checkJpegDataUrl(v: unknown): string | null {
+function checkJpegDataUrl(v: unknown): string | null {
   if (typeof v !== 'string') return 'الصورة مطلوبة'
   const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(v)
   if (!m) return 'الصورة لازم تكون JPEG'
@@ -27,7 +27,7 @@ export function checkJpegDataUrl(v: unknown): string | null {
   return null
 }
 
-export interface Submission { docType: DocType; front: string; back: string }
+interface Submission { docType: DocType; front: string; back: string }
 /** Validates a submit body. National ID needs both sides; a passport needs the photo page only. Returns an Arabic error string if something is wrong. */
 export function parseSubmission(b: Record<string, unknown>): Submission | string {
   if (b.consent !== true) return 'لازم توافق على استخدام صورة الهوية للتحقق بس'
@@ -47,7 +47,4 @@ export async function idEnabled(env: Env): Promise<boolean> {
   cache = { at: Date.now(), enabled: d?.data.enabled !== false }
   return cache.enabled
 }
-export const resetIdCache = (): void => { cache = null }
 
-/** What the ads show: verified by an admin AND the owner has not chosen to hide the badge. */
-export const badgeOn = (u: Record<string, unknown> | null | undefined): boolean => u?.verified === true && u?.badgeHidden !== true

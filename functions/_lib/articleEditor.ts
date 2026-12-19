@@ -4,11 +4,11 @@
  *  - features: the site's real features, mentioned naturally 1-2 times for marketing and ending with a call to action;
  *  - facts: a library of VERIFIED facts the writer may use (the only outside facts allowed besides cited research);
  *  - research: optionally ask Google Search (through Gemini) for sourced facts and print the sources at the end of the article.
- * Pure helpers (no network) so they are easy to test.
+ * Pure helpers (no network).
  */
 import type { Facts } from './factsType'
 
-export interface Feature { name: string; text: string }
+interface Feature { name: string; text: string }
 export interface EditorSettings { instructions: string; features: Feature[]; facts: string[]; research: boolean }
 export interface Research { text: string; sources: { title: string; url: string }[] }
 

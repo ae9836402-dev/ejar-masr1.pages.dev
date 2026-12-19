@@ -7,7 +7,7 @@ export const POLICY_TOKENS: Record<string, string> = {
   '{refundDays}': 'أيام رد الفلوس', '{disputeDays}': 'أيام مراجعة النزاع', '{cancelPolicy}': 'جملة بتوضح الإلغاء بعد الدفع',
 }
 
-export interface PolicyVars { fee: number; feePayer: 'owner' | 'tenant' | 'split'; claimDays: number; payoutDays: number; refundDays: number; disputeDays: number; cancelAfterPayment: 'blocked' | 'request'; cancelFeePercent: number }
+interface PolicyVars { fee: number; feePayer: 'owner' | 'tenant' | 'split'; claimDays: number; payoutDays: number; refundDays: number; disputeDays: number; cancelAfterPayment: 'blocked' | 'request'; cancelFeePercent: number }
 
 export function policyVars(v: PolicyVars): Record<string, string> {
   return {

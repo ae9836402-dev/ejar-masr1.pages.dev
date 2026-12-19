@@ -5,7 +5,6 @@ import { EMPTY_SYSTEM, applySystem, normalizeSystem, type SystemSettings } from 
 export * from './systemCore'
 
 let cache: { at: number; s: SystemSettings } | null = null
-export const resetSystemCache = (): void => { cache = null }
 async function loadSystem(env: Env): Promise<SystemSettings> {
   if (cache && Date.now() - cache.at < 30_000) return cache.s
   let s = EMPTY_SYSTEM

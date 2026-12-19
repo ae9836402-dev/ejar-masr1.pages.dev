@@ -7,7 +7,7 @@ export function getTheme(): Theme {
 }
 
 /** Colour of the browser's address bar / status bar on phones. The royal design has its own (it is always dark). */
-export const themeColor = (t: Theme, royal = false): string => (royal ? DESIGNS.royal.themeColor : t === 'dark' ? '#0F0F10' : '#0B1B3A')
+const themeColor = (t: Theme, royal = false): string => (royal ? DESIGNS.royal.themeColor : t === 'dark' ? '#0F0F10' : '#0B1B3A')
 
 /** Keeps <meta name="theme-color"> in step with the theme and design (the page ships with the light value). */
 export function syncThemeColor(): void {

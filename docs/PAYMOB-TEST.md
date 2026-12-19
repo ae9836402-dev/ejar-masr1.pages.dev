@@ -1,6 +1,6 @@
 # تجربة الدفع بمفاتيح Paymob الاختبارية (15 دقيقة، أهم تجربة قبل الإطلاق)
 
-**ليه:** كل حماية الدفع بتفترض إن رقم الأوردر في رد Paymob هو نفس رقم الأوردر في الـ callback. الاختبارات اللي عندي بتثبت المنطق، لكن بس دفعة حقيقية تثبت إن Paymob فعلًا بيشتغل بالشكل ده.
+**ليه:** كل حماية الدفع بتفترض إن رقم الأوردر في رد Paymob هو نفس رقم الأوردر في الـ callback. المنطق مبني على الافتراض ده، لكن بس دفعة حقيقية تثبت إن Paymob فعلًا بيشتغل بالشكل ده.
 
 ## الخطوات
 1. في Cloudflare ضع مفاتيح **Test** من Paymob (`PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_INTEGRATION_IDS`, `PAYMOB_HMAC_SECRET`) وانشر. وفي Paymob اضبط Transaction processed callback على `https://دومينك/api/pay-webhook`.

@@ -14,7 +14,7 @@
  */
 
 export const MILESTONES = ['listing', 'idVerified', 'paid'] as const
-export type Milestone = (typeof MILESTONES)[number]
+type Milestone = (typeof MILESTONES)[number]
 export const MILESTONE_LABEL: Record<Milestone, string> = {
   listing: 'ينشر أول إعلان ويكون منشور',
   idVerified: 'يوثّق هويته (بعد موافقة الأدمن)',
@@ -63,7 +63,7 @@ export function normalizeReferral(raw: unknown): ReferralSettings {
 
 // ---------- codes ----------
 /** No 0/O, 1/I/L: a code read out loud or typed from a screenshot must not be ambiguous. 31 symbols ^ 8 = ~8.5e11 codes, so guessing one is hopeless. */
-export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const CODE_LENGTH = 8
 const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/
 
@@ -113,11 +113,8 @@ export function maskName(name: unknown): string {
 }
 
 // ---------- invitation records ----------
-// Exported although only used for its type: otherwise eslint (no-unused-vars) flags a value that is never read.
-export const STATUSES = ['pending', 'qualified', 'rewarded', 'rejected', 'capped'] as const
-export type ReferralStatus = (typeof STATUSES)[number]
-export const FLAGS = ['same-ip-as-referrer', 'ip-repeat'] as const
-export type ReferralFlag = (typeof FLAGS)[number]
+type ReferralStatus = 'pending' | 'qualified' | 'rewarded' | 'rejected' | 'capped'
+export type ReferralFlag = 'same-ip-as-referrer' | 'ip-repeat'
 export const FLAG_LABEL: Record<ReferralFlag, string> = {
   'same-ip-as-referrer': 'نفس الشبكة اللي بيستخدمها صاحب الكود',
   'ip-repeat': 'أكتر من دعوة من نفس الشبكة لنفس صاحب الكود',

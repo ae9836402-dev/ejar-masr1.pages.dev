@@ -1,4 +1,4 @@
-/** Client side of paid promotion: what a unit/profile looks like while a paid period is running. Pure helpers (no Firebase), so they can be tested. */
+/** Client side of paid promotion: what a unit/profile looks like while a paid period is running. Pure helpers (no Firebase). */
 import type { PromoSettings } from '../../functions/_lib/promoCore'
 import type { Unit, UserDoc } from './types'
 
@@ -11,7 +11,7 @@ export const showVerified = (u: Pick<Unit, 'ownerVerified' | 'ownerPlanUntil'>, 
 export const activePlanOf = (p: Pick<UserDoc, 'plan'> | null | undefined, now: Date = new Date()): NonNullable<UserDoc['plan']> | null =>
   p?.plan && p.plan.until.getTime() > now.getTime() ? p.plan : null
 
-export type PromoSettingsView = PromoSettings
+type PromoSettingsView = PromoSettings
 
 /** How many active ads this account may have. 0 = unlimited. (Checked in the ad form; see docs/PROMO.md for what is and is not enforced.) */
 export const adLimit = (profile: Pick<UserDoc, 'plan' | 'accountType'> | null, s: Pick<PromoSettingsView, 'freeMaxAds'>, now: Date = new Date()): number => {

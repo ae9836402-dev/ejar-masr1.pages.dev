@@ -12,7 +12,7 @@ type Place_ = (p: Pin, zoom?: number) => void
  * Pin on a map. Editing: click the map or DRAG the pin, search an address, or use "my location"; zoom in until the pin sits on the building.
  * Read-only (listing page): a clear map with a link that opens the exact point in Google Maps.
  */
-export function PinPicker({ value, onChange, readOnly = false, height = 280 }: { value: Pin | null; onChange?: (p: Pin | null) => void; readOnly?: boolean; height?: number }) {
+function PinPicker({ value, onChange, readOnly = false, height = 280 }: { value: Pin | null; onChange?: (p: Pin | null) => void; readOnly?: boolean; height?: number }) {
   const el = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const markerRef = useRef<L.Marker | null>(null)

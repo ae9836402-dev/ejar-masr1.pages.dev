@@ -17,7 +17,7 @@ export const MAX_DEVICES = 5
 const MAX_USERS_PER_COMMIT = 6
 const NOTIF_PATH = /^users\/([A-Za-z0-9_-]{6,128})\/notifications\/([^/]{1,200})$/
 
-export interface Vapid { publicKey: string; privateKey: string; subject: string }
+interface Vapid { publicKey: string; privateKey: string; subject: string }
 export function vapidOf(env: Env): Vapid | null {
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return null
   return { publicKey: env.VAPID_PUBLIC_KEY.trim(), privateKey: env.VAPID_PRIVATE_KEY.trim(), subject: env.VAPID_SUBJECT?.trim() || siteUrl(env) }
@@ -34,12 +34,12 @@ let cost = 0
 /** Outbound requests spent on pushes since the last call (the daily job adds this to its request budget). */
 export function takePushCost(): number { const c = cost; cost = 0; return c }
 
-export interface PushMessage { title: string; body: string; url: string; tag: string }
+interface PushMessage { title: string; body: string; url: string; tag: string }
 
 const clip = (v: unknown, n: number): string => (typeof v === 'string' ? v.slice(0, n) : '')
 
 /** Where tapping a notification opens, by the kind of notification (its id starts with the kind). Always an address on this site. */
-export function urlForNotification(key: string, unitId?: string | null): string {
+function urlForNotification(key: string, unitId?: string | null): string {
   if (/^ref_[^_]+_(join|won|gift)$/.test(key)) return '/invite'
   if (/^(lease|pay|dep|ref|mov|rem)_/.test(key)) return '/rentals'
   if (key.startsWith('promo_')) return '/plans'
@@ -57,7 +57,7 @@ async function mutedCategories(env: Env, uid: string): Promise<string[]> {
   return Array.isArray(d?.data.off) ? (d!.data.off as unknown[]).filter((x): x is string => typeof x === 'string') : []
 }
 
-export interface PushOutcome { devices: number; sent: number }
+interface PushOutcome { devices: number; sent: number }
 
 /** Sends to every device of one person. Devices that were uninstalled or revoked (404/410) are forgotten. */
 export async function pushToUser(env: Env, uid: string, msg: PushMessage): Promise<PushOutcome> {

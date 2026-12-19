@@ -4,7 +4,7 @@ import { db } from './firebase'
 import { categoryOf, MUTABLE, type NotifCategory } from '../../functions/_lib/notifCategory'
 import type { AppNotification } from './types'
 
-export { CATEGORY_LABEL, MUTABLE, categoryOf, type NotifCategory } from '../../functions/_lib/notifCategory'
+export { CATEGORY_LABEL, MUTABLE,  type NotifCategory } from '../../functions/_lib/notifCategory'
 
 export interface Notif extends AppNotification { category: NotifCategory }
 

@@ -43,7 +43,7 @@ function list(units: Unit[], go: Go): HTMLElement {
   return box
 }
 
-export function MapView({ units, height = 480 }: { units: Unit[]; height?: number }) {
+function MapView({ units, height = 480 }: { units: Unit[]; height?: number }) {
   const el = useRef<HTMLDivElement>(null)
   const nav = useNavigate()
   const go = useRef<Go>((id) => nav(`/unit/${id}`))

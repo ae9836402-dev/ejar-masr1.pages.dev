@@ -89,7 +89,7 @@ export function usePaySettings(): PayPublicSettings {
   return s
 }
 
-export interface PolicyDoc { visible: boolean; draft: boolean; version: string; sections: import('../i18n/policy').Section[] | null }
+interface PolicyDoc { visible: boolean; draft: boolean; version: string; sections: import('../i18n/policy').Section[] | null }
 let policyPromise: Promise<PolicyDoc> | null = null
 /** settings/policyPage: hide the page, draft banner, and admin-edited sections (null = use the built-in default text). 1 read per session. */
 export function loadPolicy(): Promise<PolicyDoc> {

@@ -2,7 +2,7 @@ import type { Env } from './env'
 import { idKeyOk } from './idcrypto'
 import { indexNowKey } from './indexnow'
 
-export interface Health { ai: boolean; aiProvider: string | null; cron: boolean; idEncryption: boolean; indexNow: boolean; paymob: boolean; cloudinary: boolean; email: boolean; siteUrl: boolean; push: boolean }
+interface Health { ai: boolean; aiProvider: string | null; cron: boolean; idEncryption: boolean; indexNow: boolean; paymob: boolean; cloudinary: boolean; email: boolean; siteUrl: boolean; push: boolean }
 const has = (v: unknown): boolean => typeof v === 'string' && v.trim().length > 0
 
 /** Booleans only (is it set?), so the admin screen can say what is missing without ever showing a secret. */

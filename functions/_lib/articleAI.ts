@@ -5,10 +5,9 @@ import { BANNED_PHRASES } from './articleQuality'
 import type { Snapshot } from './listings'
 import { GOVS } from './seo'
 import type { Facts } from './factsType'
-export type { Facts } from './factsType'
 
-export type Provider = 'anthropic' | 'gemini'
-export interface ProviderInfo { provider: Provider; model: string; key: string }
+type Provider = 'anthropic' | 'gemini'
+interface ProviderInfo { provider: Provider; model: string; key: string }
 
 export function pickProvider(env: Env): ProviderInfo | null {
   const want = (env.AI_PROVIDER ?? '').toLowerCase()

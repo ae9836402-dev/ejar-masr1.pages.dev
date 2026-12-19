@@ -10,7 +10,7 @@ export const DEFAULT_DESIGN: DesignId = 'classic'
 
 export const DESIGN_IDS: readonly DesignId[] = ['classic', 'royal']
 
-export interface DesignInfo { id: DesignId; name: string; tagline: string; description: string; preview: string; themeColor: string }
+interface DesignInfo { id: DesignId; name: string; tagline: string; description: string; preview: string; themeColor: string }
 
 export const DESIGNS: Record<DesignId, DesignInfo> = {
   classic: {
