@@ -4,5 +4,6 @@
     "resolveJsonModule": true, "skipLibCheck": true, "noEmit": true, "strict": true,
     "types": ["@cloudflare/workers-types", "node", "vitest/globals"]
   },
-  "include": ["./**/*.ts", "../src/data/*.json"]
+  "include": ["./**/*.ts", "../src/data/*.json"],
+  "exclude": ["./**/*.test.ts", "./_tests"]
 }
