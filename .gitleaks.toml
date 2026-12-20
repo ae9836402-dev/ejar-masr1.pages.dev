@@ -3,7 +3,9 @@
 useDefault = true
 
 [allowlist]
-description = "lock file hashes look like secrets"
+description = "lock file hashes and obviously-fake test values look like secrets"
 paths = [
   '''package-lock\.json''',
+  '''(^|/)[^/]+\.test\.tsx?$''',
+  '''(^|/)functions/_tests/''',
 ]
