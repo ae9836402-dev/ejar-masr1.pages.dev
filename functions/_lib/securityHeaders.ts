@@ -28,7 +28,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob: https://res.cloudinary.com https://tile.openstreetmap.org https://*.basemaps.cartocdn.com https://*.googleusercontent.com",
-  "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://api.cloudinary.com https://nominatim.openstreetmap.org https://cloudflareinsights.com",
+  "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://api.cloudinary.com https://nominatim.openstreetmap.org https://cloudflareinsights.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io",
   "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://apis.google.com https://www.google.com/recaptcha/ https://recaptcha.google.com https://www.youtube-nocookie.com",
   "object-src 'none'",
   "base-uri 'self'",

@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { reportError } from '../lib/monitoring'
 
 const FLAG = 'ejar:reloaded-at'
 
@@ -22,6 +23,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
   componentDidCatch(error: unknown, info: ErrorInfo): void {
     if (isChunkError(error) && reloadOnce()) return
     console.error('render failed', error, info.componentStack)
+    reportError(error, { componentStack: info.componentStack })
   }
   render(): ReactNode {
     if (!this.state.failed) return this.props.children
