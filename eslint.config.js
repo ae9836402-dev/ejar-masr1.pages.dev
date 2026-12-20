@@ -18,6 +18,12 @@ export default tseslint.config(
     },
   },
   {
+    // functions/ is Cloudflare worker code, not React. Its test helpers are named like useWorld() (a plain function that builds a fake environment), and the
+    // "rules of hooks" check mistakes any function whose name starts with "use" for a React hook. The React rules do not apply there.
+    files: ['functions/**/*.{ts,tsx}'],
+    rules: { 'react-hooks/rules-of-hooks': 'off', 'react-hooks/exhaustive-deps': 'off' },
+  },
+  {
     // Firestore is imported ONLY through src/lib/firestore.ts (the small "lite" build). A direct import of the full SDK would bring back ~50 KB gzip on every first visit
     // and create a second, incompatible `Timestamp` class.
     files: ['src/**/*.{ts,tsx}'],
