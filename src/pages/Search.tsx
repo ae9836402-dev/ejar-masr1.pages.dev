@@ -14,6 +14,7 @@ import type { SearchFilters, SortKey, Unit } from '../lib/types'
 import { FiltersPanel } from '../components/FiltersPanel'
 import { UnitCard } from '../components/UnitCard'
 import { Empty, ErrorBox, Spinner } from '../components/ui'
+import { UnitGridSkeleton } from '../components/UnitSkeleton'
 
 const MapView = lazy(() => import('../components/MapView'))
 const MAX_SAVED = 5
@@ -94,7 +95,7 @@ export default function Search() {
             </div>
           </div>
 
-          {err ? <ErrorBox error={err} onRetry={() => void load(true, null)} /> : loading && items.length === 0 ? <Spinner /> : items.length === 0 ? (
+          {err ? <ErrorBox error={err} onRetry={() => void load(true, null)} /> : loading && items.length === 0 ? <UnitGridSkeleton /> : items.length === 0 ? (
             <Empty title={ar.search.noResults} hint={ar.search.noResultsHint} />
           ) : view === 'map' ? (
             <>

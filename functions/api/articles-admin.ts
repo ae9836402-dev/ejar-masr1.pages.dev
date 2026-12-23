@@ -6,6 +6,7 @@ import { clean, fallbackFor, geminiResearch, pickProvider, probeModel, researchP
 import { renderArticle } from '../_lib/articlePages'
 import { announceArticle } from '../_lib/indexnow'
 import { withPanelSettings } from '../_lib/systemSettings'
+import { creditFor, getPexelsPhoto, importToCloudinary, searchPexels } from '../_lib/stockPhotos'
 import type { Env } from '../_lib/env'
 import { commitGuarded } from '../_lib/firestore'
 import { HttpError, errorResponse, json, readJson, requireUser } from '../_lib/http'
@@ -18,13 +19,15 @@ function image(v: unknown): ArticleImage | null {
   const o = (v ?? {}) as Record<string, unknown>
   if (typeof o.id !== 'string' || !IMG_ID.test(o.id)) return null
   const href = typeof o.href === 'string' && SAFE_PATH.test(o.href) ? o.href : undefined
-  return { id: o.id, alt: clean(o.alt, 160), ...(href ? { href } : {}) }
+  const credit = clean(o.credit, 120)
+  const creditUrl = typeof o.creditUrl === 'string' && /^https:\/\/(www\.)?pexels\.com\/[A-Za-z0-9/_@.-]{1,160}$/.test(o.creditUrl) ? o.creditUrl : undefined // only a Pexels page can be a credit link
+  return { id: o.id, alt: clean(o.alt, 160), ...(href ? { href } : {}), ...(credit ? { credit } : {}), ...(credit && creditUrl ? { creditUrl } : {}) }
 }
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null)
 const publicShape = (a: ArticleDoc) => ({ ...a, publishAt: iso(a.publishAt), publishedAt: iso(a.publishedAt), createdAt: iso(a.createdAt), updatedAt: iso(a.updatedAt) })
 
 /**
- * POST /api/articles-admin (admin only). Actions: list | get | save | preview | ai-check | publish | unpublish | schedule | delete | settings | settings-save
+ * POST /api/articles-admin (admin only). Actions: list | get | save | preview | ai-check | stock-search | stock-add | publish | unpublish | schedule | delete | settings | settings-save
  * Every field is validated and size-limited here; the body is stored as the restricted markdown and only ever rendered by the safe renderer.
  */
 export const onRequestPost: PagesFunction<Env> = async ({ request, env: rawEnv }) => {
@@ -102,6 +105,20 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env: rawEnv }
         const a = await readArticle(env, slugOf(b.slug))
         if (!a) throw new HttpError(404, 'not-found', 'المقال مش موجود')
         return json({ html: renderArticle(env, a, { listings: [], articles: [] }, { preview: true }) })
+      }
+      case 'stock-search': { // free photos for an article: thumbnails only, nothing is copied until the admin picks one (stock-add)
+        if (!env.PEXELS_API_KEY) throw new HttpError(503, 'stock-not-configured', 'الصور المجانية مش متفعّلة. ضيف PEXELS_API_KEY في Cloudflare (مفتاح مجاني من pexels.com/api)')
+        const query = plain(b.query, 100)
+        if (!query) throw new HttpError(400, 'bad-query', 'اكتب كلمة البحث (الإنجليزي بيدّي نتايج أحسن)')
+        const hits = await searchPexels(env, query, 18)
+        return json({ hits: hits.map((h) => ({ id: h.id, thumb: h.thumb, photographer: h.photographer, pageUrl: h.pageUrl })) })
+      }
+      case 'stock-add': { // copies the chosen photo into our Cloudinary and returns it as an article image with its credit line
+        const hit = await getPexelsPhoto(env, Number(b.photoId))
+        if (!hit) throw new HttpError(404, 'photo-not-found', 'الصورة مش موجودة على Pexels')
+        const id = await importToCloudinary(env, hit)
+        if (!id) throw new HttpError(502, 'photo-copy-failed', 'مقدرناش ننسخ الصورة لحساب Cloudinary. راجع إعداداته')
+        return json({ image: { id, alt: clean(b.alt, 160), ...creditFor(hit) } })
       }
       case 'ai-check': { // setup diagnostic: which provider/model is configured, which models the key can really use, and how fast a tiny call is
         const p = pickProvider(env)

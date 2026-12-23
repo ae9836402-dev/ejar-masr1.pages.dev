@@ -21,6 +21,26 @@ export function securityEvent(request: Request | null, event: string, extra: Rec
 export const json = (data: unknown, status = 200, headers: Record<string, string> = {}): Response =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers } })
 
+/** Does an If-None-Match header (one tag, a list, "*", or weak "W/" tags) name this ETag? Weak comparison: the body is what matters, not how it was compressed. */
+export function etagMatches(header: string | null, etag: string): boolean {
+  if (!header) return false
+  const strip = (t: string) => t.trim().replace(/^W\//, '')
+  return header.trim() === '*' || header.split(',').some((t) => strip(t) === strip(etag))
+}
+
+/**
+ * A public, cacheable JSON answer with an ETag (a fingerprint of the body). A browser that already holds this exact answer asks "has it changed?"
+ * and gets a tiny 304 with no body, instead of downloading the same list again once its max-age has run out. Only for GET answers that are safe to share.
+ */
+export async function jsonWithEtag(request: Request, data: unknown, cacheControl: string): Promise<Response> {
+  const body = JSON.stringify(data)
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)))
+  const etag = `"${Array.from(digest.slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('')}"`
+  const headers = { 'Cache-Control': cacheControl, ETag: etag }
+  if (etagMatches(request.headers.get('If-None-Match'), etag)) return new Response(null, { status: 304, headers })
+  return new Response(body, { headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers } })
+}
+
 export function errorResponse(e: unknown): Response {
   if (e instanceof HttpError) return json({ error: e.code, message: e.message }, e.status)
   if (e instanceof ConflictError) return json({ error: 'conflict', message: 'حصل تغيير في نفس اللحظة. حدّث الصفحة وجرّب تاني.' }, 409)

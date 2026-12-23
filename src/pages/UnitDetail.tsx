@@ -20,6 +20,7 @@ import type { Unit } from '../lib/types'
 import { Badge, Empty, ErrorBox, Spinner } from '../components/ui'
 import { ReportDialog } from '../components/ReportDialog'
 import { RentRequestDialog } from '../components/RentRequestDialog'
+import { UnitDetailSkeleton } from '../components/UnitSkeleton'
 import { rt } from '../i18n/rent'
 
 const PinPicker = lazy(() => import('../components/PinPicker'))
@@ -76,7 +77,7 @@ export default function UnitDetail() {
   }, [unit, settings.trackViews, privileged])
 
   if (err) return <div className="mx-auto max-w-3xl px-4 py-10"><ErrorBox error={err} /></div>
-  if (unit === undefined) return <Spinner />
+  if (unit === undefined) return <UnitDetailSkeleton />
   if (unit === null || unit.status === 'removed' && !privileged) return <div className="mx-auto max-w-3xl px-4 py-10"><Empty title={ar.errors.notFound} action={<Link className="btn-primary" to="/search">{ar.nav.search}</Link>} /></div>
   if (unavailable) return <div className="mx-auto max-w-3xl px-4 py-10"><Empty title={ar.unit.expiredPublic} action={<Link className="btn-primary" to="/search">{ar.nav.search}</Link>} /></div>
 

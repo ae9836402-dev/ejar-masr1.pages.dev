@@ -35,6 +35,7 @@ export interface Env {
   EMAIL_FROM?: string // e.g. "إيجار مصر <noreply@your-domain.com>"
   ANTHROPIC_API_KEY?: string // article writer (Claude): best Arabic quality, pay per use
   GEMINI_API_KEY?: string // article writer (Google Gemini): has a free tier
+  PEXELS_API_KEY?: string // free stock photos for articles (pexels.com/api, free key). Without it articles simply get no stock photos
   AI_PROVIDER?: string // 'anthropic' | 'gemini' (default: whichever key is set, Gemini first)
   AI_MODEL?: string
   /** Optional, Gemini only: how much the model may "think" before answering. A level name (minimal | low | medium | high) or a token budget number (0 = off). Unset = the model's own default. */

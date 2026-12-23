@@ -3,6 +3,7 @@ import { newBankTopics } from '../../functions/_lib/keywordBank'
 import { MAX_TOPICS } from '../../functions/_lib/topicLimits'
 import type { EditorSettings } from '../../functions/_lib/articleEditor'
 import { ArticleEditorSettings } from '../components/ArticleEditorSettings'
+import { StockPhotoPicker } from '../components/StockPhotoPicker'
 import { useSettings } from '../contexts/SettingsContext'
 import { useToast } from '../contexts/ToastContext'
 import { apiPost } from '../lib/api'
@@ -13,7 +14,7 @@ import { Badge, Empty, ErrorBox, Field, Spinner } from '../components/ui'
 // ---------- types (mirror functions/api/articles-admin.ts; kept local so the browser bundle never imports server code) ----------
 type Status = 'draft' | 'scheduled' | 'published'
 interface Entry { slug: string; title: string; status: Status; source: 'ai' | 'manual'; topic: string; govId: string; typeId: string; primary: string; publishAt: number | null; publishedAt: number | null; updatedAt: number; score: number; words: number }
-interface Img { id: string; alt: string; href?: string }
+interface Img { id: string; alt: string; href?: string; credit?: string; creditUrl?: string }
 interface Faq { q: string; a: string }
 interface Article {
   slug: string; title: string; description: string; body: string; primary: string; secondary: string[]; faq: Faq[]; cover: Img | null; images: Img[]
@@ -394,6 +395,10 @@ function EditorTab({ slug, onDone, onSaved }: { slug: string | null; onDone: () 
             </ul>
             {f.images.length < 12 && <label className="btn-ghost mt-3 cursor-pointer">{busy === 'upload' ? 'بيرفع…' : 'ارفع صور'}<input type="file" multiple accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { void upload(e.target.files, 'body'); e.target.value = '' }} /></label>}
           </div>
+          <StockPhotoPicker
+            defaultQuery="modern apartment interior" altDefault={f.primary || f.title} canAddBody={f.images.length < 12}
+            onPick={(kind, image) => { if (kind === 'cover') set('cover', image); else setF((p) => (p.images.length >= 12 ? p : { ...p, images: [...p.images, image] })) }}
+          />
         </fieldset>
 
         <fieldset className="panel space-y-3 p-4">

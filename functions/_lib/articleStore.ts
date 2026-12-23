@@ -5,6 +5,7 @@ import type { Env } from './env'
 import { commitGuarded, getDocument, type Write } from './firestore'
 import { minhash } from './articleQuality'
 import { wordCount, type ArticleImage } from './articleText'
+import { cloudinaryUrls } from './logic'
 
 export type ArticleStatus = 'draft' | 'scheduled' | 'published'
 export interface ArticleDoc {
@@ -18,6 +19,8 @@ export interface DirEntry {
   slug: string; title: string; status: ArticleStatus; source: 'ai' | 'manual'; topic: string; govId: string; typeId: string; primary: string
   publishAt: number | null; publishedAt: number | null; createdAt: number; updatedAt: number; score: number; words: number; sig: number[]; cover: string
   description: string; coverAlt: string
+  /** The picture ids inside the article (not the cover), at most 5: they go into the image sitemap. Entries saved before this existed simply do not have it. */
+  images?: string[]
 }
 
 const DIR_PATH = 'articleMeta/directory'
@@ -34,11 +37,14 @@ const jsonBytes = (entries: DirEntry[]): number => new TextEncoder().encode(JSON
 const ms = (d: unknown): number | null => (d instanceof Date ? d.getTime() : null)
 const dt = (d: unknown): Date | null => (d instanceof Date ? d : null)
 
-function toEntry(a: ArticleDoc): DirEntry {
+/** Picture addresses of one article for the image sitemap: the cover first, then the pictures inside it, no repeats, only valid ids, at most 6. */
+export const sitemapImages = (e: Pick<DirEntry, 'cover' | 'images'>): string[] => cloudinaryUrls([...new Set([e.cover, ...(e.images ?? [])].filter(Boolean))], 6)
+
+export function toEntry(a: ArticleDoc): DirEntry {
   return {
     slug: a.slug, title: a.title, status: a.status, source: a.source, topic: a.topic, govId: a.govId, typeId: a.typeId, primary: a.primary,
     publishAt: ms(a.publishAt), publishedAt: ms(a.publishedAt), createdAt: a.createdAt.getTime(), updatedAt: a.updatedAt.getTime(), score: a.score, words: wordCount(a.body),
-    sig: minhash(a.body), cover: a.cover?.id ?? a.images[0]?.id ?? '', description: a.description.slice(0, 200), coverAlt: a.cover?.alt ?? a.images[0]?.alt ?? '',
+    sig: minhash(a.body), cover: a.cover?.id ?? a.images[0]?.id ?? '', description: a.description.slice(0, 200), coverAlt: a.cover?.alt ?? a.images[0]?.alt ?? '', images: a.images.slice(0, 5).map((i) => i.id),
   }
 }
 
@@ -58,7 +64,7 @@ export async function loadDirectory(env: Env): Promise<Directory> {
   return { entries, updateTime: shards[0].updateTime, exists: shards[0].exists, shards, n }
 }
 
-const img = (v: unknown): ArticleImage | null => { const o = v as Record<string, unknown> | null; return o && typeof o.id === 'string' ? { id: o.id, alt: String(o.alt ?? ''), ...(typeof o.href === 'string' && o.href ? { href: o.href } : {}) } : null }
+const img = (v: unknown): ArticleImage | null => { const o = v as Record<string, unknown> | null; return o && typeof o.id === 'string' ? { id: o.id, alt: String(o.alt ?? ''), ...(typeof o.href === 'string' && o.href ? { href: o.href } : {}), ...(typeof o.credit === 'string' && o.credit ? { credit: o.credit } : {}), ...(typeof o.creditUrl === 'string' && o.creditUrl ? { creditUrl: o.creditUrl } : {}) } : null }
 function fromDoc(slug: string, d: Record<string, unknown>): ArticleDoc {
   const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
   const sim = d.similarTo as Record<string, unknown> | null

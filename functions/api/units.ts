@@ -1,7 +1,7 @@
 import type { Env } from '../_lib/env'
 import { edgeCached, overLimit } from '../_lib/edgeLimit'
 import { runQuery } from '../_lib/firestore'
-import { HttpError, errorResponse } from '../_lib/http'
+import { HttpError, errorResponse, jsonWithEtag } from '../_lib/http'
 import { isValidDocId } from '../_lib/logic'
 import { getSnapshot, pageFromSnapshot } from '../_lib/listings'
 import { toWire } from '../_lib/wire'
@@ -61,6 +61,6 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       const lastVal = last ? (s.field === 'createdAt' ? (last.data.createdAt instanceof Date ? last.data.createdAt.getTime() : 0) : Number(last.data.price)) : 0
       return { docs: docs.map((d) => ({ id: d.id, data: toWire(d.data) })), next: docs.length === n && last ? encodeCursor({ v: lastVal, id: last.id }) : null }
     })
-    return new Response(JSON.stringify(page), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' } })
+    return await jsonWithEtag(request, page, 'public, max-age=60')
   } catch (e) { return errorResponse(e) }
 }

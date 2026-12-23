@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { deleteDoc, doc, getDoc, updateDoc, writeBatch } from '../lib/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, query, updateDoc, where, writeBatch } from '../lib/firestore'
 import { ar } from '../i18n/ar'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
@@ -9,7 +9,8 @@ import { fmtDate, fmtNum, fmtPrice, isExpired } from '../lib/format'
 import { usePageMeta } from '../lib/seo'
 import { ownerUnits } from '../lib/units'
 import type { Unit, UnitStatus } from '../lib/types'
-import { Badge, Empty, ErrorBox, Spinner } from '../components/ui'
+import { Badge, Empty, ErrorBox } from '../components/ui'
+import { RowsSkeleton } from '../components/UnitSkeleton'
 import { OwnerLeases } from '../components/OwnerLeases'
 import { OwnerOverview } from '../components/OwnerOverview'
 import { rt } from '../i18n/rent'
@@ -33,15 +34,18 @@ export default function Dashboard() {
     if (!user) return
     setErr(null)
     try {
+      // Everything the page needs starts at once. The statistics come in ONE query (all of this owner's unitStats documents), not one request per ad.
+      const statsReq = getDocs(query(collection(db, 'unitStats'), where('ownerId', '==', user.uid))).catch(() => null)
+      const rentalsReq = loadRentals(user.uid, 'ownerId').catch(() => ({ leases: [], payments: {} }) as RentalsData)
+      const payoutReq = getDoc(doc(db, 'users', user.uid, 'payout', 'main')).catch(() => null)
       const list = await ownerUnits(user.uid)
-      setUnits(list)
-      const entries = await Promise.all(list.map(async (u) => {
-        const s = await getDoc(doc(db, 'unitStats', u.id)).catch(() => null)
-        return [u.id, { views: Number(s?.data()?.views ?? 0), reveals: Number(s?.data()?.reveals ?? 0) }] as const
-      }))
-      setStats(Object.fromEntries(entries))
-      setRentals(await loadRentals(user.uid, 'ownerId').catch(() => ({ leases: [], payments: {} })))
-      setHasPayout((await getDoc(doc(db, 'users', user.uid, 'payout', 'main')).catch(() => null))?.exists() ?? true)
+      setUnits(list) // the list shows as soon as it is here; the rest fills in behind it
+      const statSnap = await statsReq
+      const byId: Record<string, Stats> = Object.fromEntries(list.map((u) => [u.id, { views: 0, reveals: 0 }])) // an ad with no statistics document yet counts 0
+      statSnap?.forEach((d) => { byId[d.id] = { views: Number(d.data().views ?? 0), reveals: Number(d.data().reveals ?? 0) } })
+      setStats(byId)
+      setRentals(await rentalsReq)
+      setHasPayout((await payoutReq)?.exists() ?? true)
     } catch (e) { setErr(e) }
   }, [user])
   useEffect(() => { void load() }, [load])
@@ -89,7 +93,7 @@ export default function Dashboard() {
       <OwnerLeases data={rentals} hasPayout={hasPayout} reload={load} />
       <p className="mt-2 text-xs text-mute">{ar.dash.statsNote}</p>
       <div className="mt-6">
-        {err ? <ErrorBox error={err} onRetry={() => void load()} /> : units === null ? <Spinner /> : units.length === 0 ? (
+        {err ? <ErrorBox error={err} onRetry={() => void load()} /> : units === null ? <RowsSkeleton /> : units.length === 0 ? (
           <Empty title={ar.dash.empty} action={<Link to="/dashboard/new" className="btn-primary">{ar.dash.add}</Link>} />
         ) : (
           <ul className="space-y-3">

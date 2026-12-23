@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ar } from '../i18n/ar'
 import { fmtNum } from '../lib/format'
 import { useSettings } from '../contexts/SettingsContext'
@@ -10,6 +10,26 @@ import { LocationSelect } from './LocationSelect'
 interface Props { filters: SearchFilters; onChange: (f: SearchFilters) => void; onReset: () => void }
 
 const numOrUndef = (v: string): number | undefined => (v === '' ? undefined : Number(v))
+
+/**
+ * A number box that reports to the search only after the visitor stops typing (350 ms) or leaves the box: typing "4000" used to start four searches.
+ * It always reports through the LATEST onCommit, so a select changed in the meantime is never overwritten with an old copy of the filters.
+ */
+function NumField({ value, onCommit, min = 0, inputMode }: { value: number | undefined; onCommit: (v: number | undefined) => void; min?: number; inputMode?: 'numeric' }) {
+  const [text, setText] = useState(value === undefined ? '' : String(value))
+  const latest = useRef(onCommit)
+  latest.current = onCommit
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // A change that did not come from typing (reset button, shared link) is shown; our own commit leaves what was typed alone.
+  useEffect(() => { setText((t) => (numOrUndef(t) === value ? t : value === undefined ? '' : String(value))) }, [value])
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const commit = (t: string) => { clearTimeout(timer.current); if (numOrUndef(t) !== value) latest.current(numOrUndef(t)) }
+  return (
+    <input className="field" type="number" min={min} inputMode={inputMode} value={text}
+      onChange={(e) => { const t = e.target.value; setText(t); clearTimeout(timer.current); timer.current = setTimeout(() => commit(t), 350) }}
+      onBlur={() => commit(text)} />
+  )
+}
 
 export function FiltersPanel({ filters: f, onChange, onReset }: Props) {
   const { settings } = useSettings()
@@ -26,11 +46,11 @@ export function FiltersPanel({ filters: f, onChange, onReset }: Props) {
         </Field>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <Field label={ar.search.priceMin}><input className="field" type="number" min={0} inputMode="numeric" value={f.priceMin ?? ''} onChange={(e) => set({ priceMin: numOrUndef(e.target.value) })} /></Field>
-        <Field label={ar.search.priceMax}><input className="field" type="number" min={0} inputMode="numeric" value={f.priceMax ?? ''} onChange={(e) => set({ priceMax: numOrUndef(e.target.value) })} /></Field>
-        <Field label={ar.search.rooms}><input className="field" type="number" min={0} value={f.roomsMin ?? ''} onChange={(e) => set({ roomsMin: numOrUndef(e.target.value) })} /></Field>
-        <Field label={ar.search.baths}><input className="field" type="number" min={0} value={f.bathroomsMin ?? ''} onChange={(e) => set({ bathroomsMin: numOrUndef(e.target.value) })} /></Field>
-        <Field label={ar.search.size}><input className="field" type="number" min={0} value={f.areaMin ?? ''} onChange={(e) => set({ areaMin: numOrUndef(e.target.value) })} /></Field>
+        <Field label={ar.search.priceMin}><NumField inputMode="numeric" value={f.priceMin} onCommit={(v) => set({ priceMin: v })} /></Field>
+        <Field label={ar.search.priceMax}><NumField inputMode="numeric" value={f.priceMax} onCommit={(v) => set({ priceMax: v })} /></Field>
+        <Field label={ar.search.rooms}><NumField value={f.roomsMin} onCommit={(v) => set({ roomsMin: v })} /></Field>
+        <Field label={ar.search.baths}><NumField value={f.bathroomsMin} onCommit={(v) => set({ bathroomsMin: v })} /></Field>
+        <Field label={ar.search.size}><NumField value={f.areaMin} onCommit={(v) => set({ areaMin: v })} /></Field>
         <Field label={ar.search.furnished}>
           <select className="field" value={f.furnished ?? ''} onChange={(e) => set({ furnished: (e.target.value || undefined) as SearchFilters['furnished'] })}>
             <option value="">{ar.common.all}</option>

@@ -2,7 +2,7 @@ import { DEFAULT_SETTINGS } from '../src/lib/defaultSettings'
 import type { Env } from './_lib/env'
 import { siteUrl } from './_lib/env'
 import { getDocument, runQuery } from './_lib/firestore'
-import { loadDirectory } from './_lib/articleStore'
+import { loadDirectory, sitemapImages } from './_lib/articleStore'
 import { getSnapshot, type WireDoc } from './_lib/listings'
 import { cloudinaryUrls, escapeHtml, isExpiredDate } from './_lib/logic'
 import { GOVS, changedAt } from './_lib/seo'
@@ -28,7 +28,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
     const published = (await loadDirectory(env)).entries.filter((e) => e.status === 'published')
     if (published.length) {
       entries.push({ loc: `${base}/blog`, lastmod: new Date(Math.max(...published.map((e) => e.updatedAt))).toISOString().slice(0, 10) })
-      for (const e of published) entries.push({ loc: `${base}/blog/${encodeURIComponent(e.slug)}`, lastmod: new Date(e.updatedAt).toISOString().slice(0, 10), images: e.cover ? cloudinaryUrls([e.cover]) : [] })
+      for (const e of published) entries.push({ loc: `${base}/blog/${encodeURIComponent(e.slug)}`, lastmod: new Date(e.updatedAt).toISOString().slice(0, 10), images: sitemapImages(e) })
     }
   } catch { complete = false /* no articles yet, or the database is unavailable */ }
   let types = DEFAULT_SETTINGS.unitTypes.map((t) => t.id)

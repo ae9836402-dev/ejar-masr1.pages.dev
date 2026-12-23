@@ -7,7 +7,8 @@ import { usePageMeta } from '../lib/seo'
 import { searchUnits } from '../lib/units'
 import type { Unit } from '../lib/types'
 import { UnitCard } from '../components/UnitCard'
-import { Empty, ErrorBox, Spinner } from '../components/ui'
+import { Empty, ErrorBox } from '../components/ui'
+import { UnitGridSkeleton } from '../components/UnitSkeleton'
 import NotFound from './NotFound'
 
 export default function Landing() {
@@ -44,7 +45,7 @@ export default function Landing() {
       {notes.map((n) => <p key={n} className="mt-3 max-w-2xl text-mute">{n}</p>)}
 
       <section className="mt-8">
-        {err ? <ErrorBox error={err} /> : units === null ? <Spinner /> : units.length === 0 ? (
+        {err ? <ErrorBox error={err} /> : units === null ? <UnitGridSkeleton count={4} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4" /> : units.length === 0 ? (
           <Empty title={ar.landing.empty} action={<Link className="btn-primary" to="/dashboard/new">{ar.nav.add}</Link>} />
         ) : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{units.map((u) => <UnitCard key={u.id} unit={u} />)}</div>}
         <Link className="btn-ghost mt-5" to={`/search?${params.toString()}`}>{ar.landing.browse}</Link>

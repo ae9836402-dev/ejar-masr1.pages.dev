@@ -86,6 +86,7 @@ export function analyzeArticle(a: QualityInput): Quality {
   if (bannedHits.length) hit(Math.min(20, bannedHits.length * 4), `عبارات تبان مكتوبة آليًا: ${bannedHits.slice(0, 4).join('، ')}`)
   if (links < 2) hit(8, `روابط داخلية للموقع ${links}. المطلوب رابطين على الأقل`)
   if (a.faq.length < 3) hit(5, 'الأسئلة الشائعة أقل من 3')
+  if (!a.images.length) hit(4, 'المقال من غير أي صورة (الصور تحسّن القراءة وتظهر في بحث الصور)')
   const noAlt = a.images.filter((i) => !i.alt.trim()).length
   if (noAlt) hit(Math.min(9, noAlt * 3), `${noAlt} صورة من غير وصف (alt)`)
   const long = a.body.split(/\n\s*\n/).filter((p) => !/^(#|-|\d|>|\{\{)/.test(p.trim()) && wordCount(p) > 120).length

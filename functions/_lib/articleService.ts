@@ -4,13 +4,14 @@ import { announceArticle } from './indexnow'
 import { DEFAULT_EDITOR, editorBlock, insertBeforeFirstSection, knownText, normalizeEditor, sourcesBlock, statsBlock, type EditorSettings, type Research } from './articleEditor'
 import { AiFormatError, safeLabel, callLLM, defaultLinks, factsText, fetchSuggestions, geminiResearch, improvePrompt, parseModelJson, pickProvider, planPrompt, researchPrompt, snapshotFacts, validateArticle, validatePlan, writePrompt, WRITER_SYSTEM, autoPlaceImages, type PlanItem, type PlanMode, type Written, type WriteCtx } from './articleAI'
 import { analyzeArticle, minhash, sigSimilarity } from './articleQuality'
-import { arabicSlug, uniqueSlug } from './articleText'
+import { arabicSlug, uniqueSlug, type ArticleImage } from './articleText'
 import { loadDirectory, readArticle, saveArticle, type ArticleDoc, type DirEntry } from './articleStore'
 import type { Env } from './env'
 import { commitGuarded, getDocument, runQuery } from './firestore'
 import { HttpError } from './http'
 import { getSnapshot, type Snapshot } from './listings'
 import { GOVS } from './seo'
+import { stockForArticle } from './stockPhotos'
 
 interface Topic { topic: string; govId: string; typeId: string }
 interface ArticleSettings {
@@ -96,6 +97,13 @@ function listingImages(snap: Snapshot | null, govId: string, typeId: string) {
   return units.slice(0, 3).map((u) => ({ id: String((u.data.images as unknown[])[0]), alt: `${safeLabel(u.data.typeName) || 'وحدة'} للإيجار في ${safeLabel(u.data.areaName)} - ${safeLabel(u.data.governorateName)}`.replace(/\s+-\s*$/, ''), href: `/unit/${u.id}` }))
 }
 
+/** Alternates two lists (a1, b1, a2, b2...), so an article shows a stock photo, then a real listing, then another stock photo. */
+export function mixImages<T>(a: T[], b: T[]): T[] {
+  const out: T[] = []
+  for (let i = 0; i < Math.max(a.length, b.length); i++) { if (i < a.length) out.push(a[i]); if (i < b.length) out.push(b[i]) }
+  return out
+}
+
 /** Models often skip the required internal links; the quality gate needs at least two. Added by code, so it never depends on the model. */
 function ensureInternalLinks(body: string, links: { path: string; hint: string }[]): string {
   const have = [...body.matchAll(/\]\((\/[^)\s]*)\)/g)].length
@@ -137,6 +145,8 @@ export async function writeArticle(env: Env, p: WriteParams): Promise<WriteResul
   const writerTimeout = research ? Math.max(40_000, 88_000 - researchMs) : undefined // research eats part of the ~100 s platform limit
   const prompt = writePrompt(ctx)
   const t0 = Date.now()
+  // Free stock photos are fetched WHILE the model writes (the two do not depend on each other), and any failure just means no stock photos.
+  const stockReq = stockForArticle(env, { primary: p.item.primary, govId: p.govId, typeId: p.typeId }, { seed: `${p.item.primary}|${p.now.toISOString().slice(0, 10)}` }).catch(() => [] as ArticleImage[])
   let written: Written
   try { written = validateArticle(parseModelJson(await callLLM(env, { system: WRITER_SYSTEM, user: prompt, maxTokens: 8000, temperature: 0.75, timeoutMs: writerTimeout }))) } catch (e) {
     if (!(e instanceof AiFormatError)) throw e
@@ -153,9 +163,11 @@ export async function writeArticle(env: Env, p: WriteParams): Promise<WriteResul
       if (rate(better).score > first.score) written = better
     } catch { /* the first draft stands */ }
   }
-  const photos = listingImages(snap, p.govId, p.typeId)
-  const cover = photos[0] ?? null
-  const bodyImages = photos.slice(1)
+  const stock = await stockReq
+  const real = listingImages(snap, p.govId, p.typeId) // real photos of real listings: they link to the listing
+  const cover = stock[0] ?? real[0] ?? null // the cover is a clean stock photo when there is one, else a listing photo
+  const rest = stock[0] ? real : real.slice(1)
+  const bodyImages = mixImages(stock.slice(1), rest).slice(0, 4) // body pictures alternate stock / real, at most four
   let body = ensureInternalLinks(autoPlaceImages(written.body, bodyImages.length), links)
   const stats = p.govId && siteFacts ? statsBlock(siteFacts, p.now.toISOString().slice(0, 10)) : null
   if (stats) body = insertBeforeFirstSection(body, stats) // real numbers from the site's own ads, written by code with the date

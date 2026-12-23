@@ -31,7 +31,15 @@ export async function uniqueSlug(base: string, taken: (slug: string) => Promise<
 }
 
 // ---------- safe markdown ----------
-export interface ArticleImage { id: string; alt: string; href?: string }
+/** `credit` / `creditUrl`: who made a stock photo and where it lives (printed under the picture; the photo licence asks for it). */
+export interface ArticleImage { id: string; alt: string; href?: string; credit?: string; creditUrl?: string }
+
+/** The small "photo by ... on Pexels" line (empty for our own photos). Only a plain https address becomes a link. */
+export function creditHtml(img: Pick<ArticleImage, 'credit' | 'creditUrl'>): string {
+  if (!img.credit) return ''
+  const text = escapeHtml(img.credit)
+  return ` <small class="credit">${img.creditUrl && /^https:\/\/[a-z0-9.-]+\//i.test(img.creditUrl) ? `<a href="${escapeHtml(img.creditUrl)}" target="_blank" rel="nofollow noopener">${text}</a>` : text}</small>`
+}
 interface Heading { id: string; text: string; level: 2 | 3 }
 interface RenderCtx { images: ArticleImage[]; imageUrl: (id: string, w: number) => string; videoHtml?: string; siteBase?: string }
 
@@ -95,7 +103,7 @@ export function renderMarkdown(md: string, ctx: RenderCtx): { html: string; head
       if (img) {
         const pic = `<img src="${escapeHtml(ctx.imageUrl(img.id, 900))}" srcset="${escapeHtml(ctx.imageUrl(img.id, 480))} 480w, ${escapeHtml(ctx.imageUrl(img.id, 900))} 900w" sizes="(max-width: 720px) 100vw, 720px" alt="${escapeHtml(img.alt)}" width="900" height="600" loading="lazy" decoding="async">`
         const link = img.href && SAFE_URL.test(img.href) ? `<a href="${escapeHtml(img.href)}">${pic}</a>` : pic
-        out.push(`<figure>${link}${img.alt ? `<figcaption>${escapeHtml(img.alt)}</figcaption>` : ''}</figure>`)
+        out.push(`<figure>${link}${img.alt || img.credit ? `<figcaption>${escapeHtml(img.alt)}${creditHtml(img)}</figcaption>` : ''}</figure>`)
       }
     } else if (line === '{{video}}') {
       flush(); if (ctx.videoHtml) out.push(ctx.videoHtml)

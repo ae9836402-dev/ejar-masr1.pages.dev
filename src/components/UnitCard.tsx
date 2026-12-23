@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Link } from 'react-router-dom'
 import { ar } from '../i18n/ar'
 import { useAuth } from '../contexts/AuthContext'
@@ -9,14 +10,18 @@ import type { Unit } from '../lib/types'
 import { isFeaturedUnit, showVerified } from '../lib/promo'
 import { Badge } from './ui'
 
-export function UnitCard({ unit }: { unit: Unit }) {
+/** Long result lists (after several "load more"): the browser skips drawing cards that are far off screen (the cheap cousin of list virtualization; `auto` remembers the real height once seen). */
+const OFFSCREEN_SKIP = { contentVisibility: 'auto', containIntrinsicSize: 'auto 430px' } as const
+
+/** memo: when the list page re-renders for something else ("loading more", a toast) the cards whose unit did not change are not drawn again. */
+export const UnitCard = memo(function UnitCard({ unit }: { unit: Unit }) {
   const { user, favorites, toggleFavorite } = useAuth()
   const toast = useToast()
   const compare = useCompareIds()
   const fav = favorites.has(unit.id)
   const cover = unit.images[0]
   return (
-    <article className="panel overflow-hidden">
+    <article className="panel overflow-hidden" style={OFFSCREEN_SKIP}>
       <Link to={`/unit/${unit.id}`} className="block">
         <div className="aspect-[4/3] bg-line/50">
           {cover && <img src={images.url(cover, { w: 320, h: 240 })} srcSet={`${images.url(cover, { w: 320, h: 240 })} 320w, ${images.url(cover, { w: 480, h: 360 })} 480w, ${images.url(cover, { w: 640, h: 480 })} 640w`} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" alt={unit.title} loading="lazy" width={480} height={360} className="h-full w-full object-cover" />}
@@ -48,4 +53,4 @@ export function UnitCard({ unit }: { unit: Unit }) {
       </div>
     </article>
   )
-}
+})
