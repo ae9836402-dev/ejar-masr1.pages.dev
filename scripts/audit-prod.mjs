@@ -6,11 +6,10 @@ import { spawnSync } from 'node:child_process'
 // Re-review date: after this the exceptions stop applying and the job fails until they are fixed or renewed on purpose.
 const EXPIRES = '2027-03-01'
 
-// Reviewed packages:
-// - @grpc/grpc-js chain (firebase, @firebase/firestore, @firebase/firestore-compat): loaded by Firestore in Node only; the browser build
-//   uses the web transport, so none of it is in the deployed bundle (checked: no grpc/websocket-driver in dist/).
-// Keep this list as short as the current report: a package that no longer appears must not stay exempt, or a FUTURE advisory on it would be silently accepted.
-const ACCEPTED = new Set(['@grpc/grpc-js', '@firebase/firestore', '@firebase/firestore-compat', 'firebase'])
+// Reviewed packages: none. Firebase 13 removed the @grpc/grpc-js advisory chain that used to be listed here (it was Node-only and never in the
+// deployed bundle). Keep it empty: a package that no longer appears must not stay exempt, or a FUTURE advisory on it would be silently accepted.
+// If a new advisory ever has to be accepted, add the package name here AND write why (is it in dist/? what is the fix?) in a comment.
+const ACCEPTED = new Set([])
 
 const RANK = { info: 0, low: 1, moderate: 2, high: 3, critical: 4 }
 
