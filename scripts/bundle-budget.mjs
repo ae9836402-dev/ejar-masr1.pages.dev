@@ -7,8 +7,11 @@ import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 
 const KB = 1024
-const FIRST_LOAD_TOTAL_KB = 200 // JS + CSS that index.html loads  (today ~179)
-const INITIAL_FILE_KB = 75      // any single file of those           (today: firebase ~64)
+// Re-baselined in December 2026 after the React 18 -> 19 and Firebase 11 -> 13 upgrades. Measured on the built site: first load 191.0 KB (React 18 + Firebase 13)
+// -> 212.8 KB (React 19 + Firebase 13): react-dom 19 is about 23 KB gzip bigger. Lighthouse (mobile, 3 runs each) showed no score change (93-99 vs 97-99) and
+// about +60 ms on first paint, so the upgrade was accepted. Budgets again sit ~8% above today's numbers.
+const FIRST_LOAD_TOTAL_KB = 230 // JS + CSS that index.html loads  (today ~213)
+const INITIAL_FILE_KB = 90      // any single file of those           (today: react ~81, firebase ~77)
 const LAZY_FILE_KB = 60         // any other chunk (a page / the map)  (today: the map library ~44)
 
 if (!existsSync('dist/index.html')) { console.error('dist/ not found: run `npm run build` first'); process.exit(2) }
